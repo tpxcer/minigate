@@ -541,3 +541,177 @@ msgstr "正在签发"
 msgid "e.g. my-site"
 msgstr "例：my-site"
 
+
+# ── upstream merge: software update / uninstall ───────────────────────────────
+
+msgid "Uninstall"
+msgstr "卸载"
+
+msgid "Software Update"
+msgstr "软件更新"
+
+msgid "Current version"
+msgstr "当前版本"
+
+msgid "Latest version"
+msgstr "最新版本"
+
+msgid "Reading update status..."
+msgstr "正在读取更新状态..."
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "Update now"
+msgstr "一键更新"
+
+msgid "Update contents"
+msgstr "本次更新内容"
+
+msgid "Close update notes"
+msgstr "关闭更新说明"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Confirm update"
+msgstr "确认更新"
+
+msgid "Uninstall minigate"
+msgstr "卸载 minigate"
+
+msgid "Close uninstall confirmation"
+msgstr "关闭卸载确认"
+
+msgid "Uninstalling will stop DDNS, certificate renewal, reverse proxy and login guard, and remove the minigate program and its LuCI pages."
+msgstr "卸载会停止动态 DNS、证书续期、反向代理和登录防护，并移除 minigate 的程序及 LuCI 页面。"
+
+msgid "Public access provided by minigate will be interrupted immediately."
+msgstr "由 minigate 提供的公网访问会立即中断。"
+
+msgid "Also delete configuration, certificates, ban records and logs"
+msgstr "同时删除配置、证书、封禁记录和日志"
+
+msgid "This data is kept by default to make reinstallation easier later."
+msgstr "默认保留这些数据，方便以后重新安装。"
+
+msgid "Configuration, certificates, ban records and logs will be deleted and cannot be recovered."
+msgstr "配置、证书、封禁记录和日志将一并删除，无法恢复。"
+
+msgid "Confirm uninstall"
+msgstr "确认卸载"
+
+msgid "Purge and uninstall"
+msgstr "彻底卸载"
+
+msgid "Starting uninstall task..."
+msgstr "正在启动卸载任务..."
+
+msgid "Unable to start uninstall task"
+msgstr "无法启动卸载任务"
+
+msgid "Uninstalling..."
+msgstr "卸载中..."
+
+msgid "Removing minigate, you will be returned to the Services page when finished."
+msgstr "正在移除 minigate，完成后将返回服务页面。"
+
+msgid "Connecting to GitHub..."
+msgstr "正在连接 GitHub..."
+
+msgid "Update check failed, please try again later"
+msgstr "检查失败，请稍后重试"
+
+msgid "Checking for updates automatically..."
+msgstr "正在自动检查更新..."
+
+msgid "Automatic check failed, you can retry manually later"
+msgstr "自动检查失败，可稍后手动重试"
+
+msgid "Update to"
+msgstr "更新到"
+
+msgid "GitHub Release did not provide notes for this update."
+msgstr "GitHub Release 未提供本次更新说明。"
+
+msgid "Starting update task..."
+msgstr "正在启动更新任务..."
+
+msgid "Unable to start update task"
+msgstr "无法启动更新任务"
+
+msgid "Update service returned an invalid result"
+msgstr "更新服务返回了无效结果"
+
+msgid "Please review the update notes and confirm the version first"
+msgstr "请先查看更新内容并确认版本"
+
+msgid "Update task started"
+msgstr "更新任务已启动"
+
+msgid "Invalid uninstall confirmation, please try again"
+msgstr "卸载确认无效，请重新操作"
+
+msgid "Uninstall task started"
+msgstr "卸载任务已启动"
+
+msgid "Invalid DDNS record parameter"
+msgstr "DDNS 记录参数无效"
+
+msgid "Existing certificate is still valid; the latest issuance failed but the valid certificate was kept"
+msgstr "现有证书有效；最近一次签发失败，已保留有效证书"
+
+# ── upstream merge: proxy http redirect ───────────────────────────────────────
+
+msgid "HTTP Redirect"
+msgstr "HTTP 自动跳转"
+
+msgid "Let every HTTPS-enabled listen port also accept HTTP; plain requests are redirected to the same domain and port over HTTPS with a 308."
+msgstr "让每个已启用 HTTPS 的监听端口同时接受 HTTP；明文请求会以 308 跳转到同域名、同端口的 HTTPS。"
+
+msgid "Enable HTTP redirect"
+msgstr "启用 HTTP 跳转"
+
+# ── upstream merge: ddns_history.htm ─────────────────────────────────────────
+
+msgid "IP change history (last 24 hours)"
+msgstr "最近一天 IP 变化明细"
+
+msgid "DDNS Record"
+msgstr "DDNS 记录"
+
+msgid "All records"
+msgstr "全部记录"
+
+msgid "Loading"
+msgstr "读取中"
+
+msgid "Type"
+msgstr "类型"
+
+msgid "Start Time"
+msgstr "开始时间"
+
+msgid "End Time"
+msgstr "结束时间"
+
+msgid "Duration"
+msgstr "持续时间"
+
+msgid "No IP change records"
+msgstr "暂无 IP 变化记录"
+
+msgid "In use"
+msgstr "使用中"
+
+msgid "Last 24 hours"
+msgstr "最近 24 小时"
+
+msgid "IP records"
+msgstr "段 IP 记录"
+
+msgid "Failed to load, please try again later"
+msgstr "读取失败，请稍后重试"
+
+msgid "Unable to load IP change history"
+msgstr "无法读取 IP 变化明细"

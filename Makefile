@@ -1,11 +1,11 @@
 include $(TOPDIR)/rules.mk
 
 LUCI_TITLE:=LuCI MiniGate (DDNS + ACME + Reverse Proxy + Login Guard)
-LUCI_DEPENDS:=+luci-base +luci-compat +luci-mod-admin-full +nginx-ssl +openssl-util +wget +curl +jsonfilter +coreutils-stat +nftables
+LUCI_DEPENDS:=+luci-base +luci-compat +luci-mod-admin-full +nginx-ssl +nginx-mod-stream +openssl-util +wget +curl +jsonfilter +coreutils-stat +nftables
 LUCI_PKGARCH:=all
 
 PKG_NAME:=luci-app-minigate
-PKG_VERSION:=1.3.5
+PKG_VERSION:=2026.9.18-2
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=MiniGate
@@ -36,8 +36,10 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_BIN) ./root/usr/lib/minigate/ddns.sh $(1)/usr/lib/minigate/
 	$(INSTALL_BIN) ./root/usr/lib/minigate/acme.sh $(1)/usr/lib/minigate/
 	$(INSTALL_BIN) ./root/usr/lib/minigate/proxy.sh $(1)/usr/lib/minigate/
-	$(INSTALL_BIN) ./root/usr/lib/minigate/login_guard.sh $(1)/usr/lib/minigate/
 	$(INSTALL_BIN) ./root/usr/lib/minigate/geofence.sh $(1)/usr/lib/minigate/
+	$(INSTALL_BIN) ./root/usr/lib/minigate/login_guard.sh $(1)/usr/lib/minigate/
+	$(INSTALL_BIN) ./root/usr/lib/minigate/update.sh $(1)/usr/lib/minigate/
+	$(INSTALL_BIN) ./root/usr/lib/minigate/uninstall.sh $(1)/usr/lib/minigate/
 
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./root/etc/config/minigate $(1)/etc/config/
@@ -48,6 +50,7 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/etc/minigate/acme
 	$(INSTALL_DIR) $(1)/etc/minigate/certs
 	$(INSTALL_DIR) $(1)/etc/minigate/nginx/sites
+	$(INSTALL_DIR) $(1)/etc/minigate/nginx/streams
 	$(INSTALL_DIR) $(1)/etc/minigate/login-guard
 endef
 

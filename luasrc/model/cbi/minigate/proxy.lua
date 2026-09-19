@@ -26,6 +26,14 @@ uc:foreach("minigate", "ddns", function(sec)
     end
 end)
 
+s = m:section(NamedSection, "global", "global", translate("HTTP Redirect"),
+    translate("Let every HTTPS-enabled listen port also accept HTTP; plain requests are redirected to the same domain and port over HTTPS with a 308."))
+s.anonymous = true
+
+o = s:option(Flag, "http_redirect", translate("Enable HTTP redirect"))
+o.default = "0"
+o.rmempty = false
+
 -- ================================
 -- 通配符域名
 -- ================================

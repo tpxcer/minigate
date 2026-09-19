@@ -1,5 +1,46 @@
 module("luci.controller.minigate", package.seeall)
 
+local function shellquote(value)
+    value = tostring(value or "")
+    return "'" .. value:gsub("'", "'\"'\"'") .. "'"
+end
+
+local function update_response(command)
+    local sys = require "luci.sys"
+    local jsonc = require "luci.jsonc"
+    local fs = require "nixio.fs"
+    local raw = sys.exec("/bin/sh /usr/lib/minigate/update.sh " .. command .. " 2>/dev/null") or ""
+    local ok, data = pcall(jsonc.parse, raw)
+    if not ok or type(data) ~= "table" then
+        data = {
+            status = "error",
+            progress = 0,
+            current = "",
+            latest = "",
+            available = false,
+            running = false,
+            success = false,
+            message = translate("Update service returned an invalid result")
+        }
+    end
+
+    local release_raw = fs.readfile("/tmp/minigate-update-release.json")
+    if release_raw and data.latest and data.latest ~= "" then
+        local release_ok, release = pcall(jsonc.parse, release_raw)
+        if release_ok and type(release) == "table" then
+            local tag = tostring(release.tag_name or ""):gsub("^v", "")
+            if tag == tostring(data.latest) then
+                local title = type(release.name) == "string" and release.name or ("minigate v" .. tag)
+                local notes = type(release.body) == "string" and release.body or ""
+                data.release_title = title
+                data.release_notes = notes
+            end
+        end
+    end
+    luci.http.prepare_content("application/json")
+    luci.http.write_json(data)
+end
+
 function index()
     entry({"admin","services","minigate"}, alias("admin","services","minigate","general"), "MiniGate", 60).dependent=false
     entry({"admin","services","minigate","general"}, cbi("minigate/general"), translate("Overview"), 10)
@@ -13,12 +54,86 @@ function index()
     entry({"admin","services","minigate","acme_install"}, call("action_acme_install")).leaf=true
     entry({"admin","services","minigate","acme_issue"}, call("action_acme_issue")).leaf=true
     entry({"admin","services","minigate","ddns_sync"}, call("action_ddns_sync")).leaf=true
+    entry({"admin","services","minigate","ddns_history"}, call("action_ddns_history")).leaf=true
     entry({"admin","services","minigate","proxy_access"}, call("action_proxy_access")).leaf=true
     entry({"admin","services","minigate","geo_lookup"}, call("action_geo_lookup")).leaf=true
     entry({"admin","services","minigate","lg_status"}, call("action_lg_status")).leaf=true
     entry({"admin","services","minigate","lg_ban"}, call("action_lg_ban")).leaf=true
     entry({"admin","services","minigate","lg_unban"}, call("action_lg_unban")).leaf=true
     entry({"admin","services","minigate","lg_flush"}, call("action_lg_flush")).leaf=true
+    entry({"admin","services","minigate","update_status"}, call("action_update_status")).leaf=true
+    entry({"admin","services","minigate","update_auto"}, call("action_update_auto")).leaf=true
+    entry({"admin","services","minigate","update_check"}, call("action_update_check")).leaf=true
+    entry({"admin","services","minigate","update_apply"}, post("action_update_apply")).leaf=true
+    entry({"admin","services","minigate","uninstall"}, post("action_uninstall")).leaf=true
+end
+
+function action_update_status()
+    update_response("status")
+end
+
+function action_update_auto()
+    update_response("auto")
+end
+
+function action_update_check()
+    update_response("check")
+end
+
+function action_update_apply()
+    local sys = require "luci.sys"
+    local fs = require "nixio.fs"
+    local version = luci.http.formvalue("version")
+    local ok = false
+
+    if type(version) ~= "string" or #version > 32 or not (
+        version:match("^%d+%.%d+%.%d+$") or version:match("^%d+%.%d+%.%d+%-%d+$")) then
+        luci.http.status(400, "Bad Request")
+        luci.http.prepare_content("application/json")
+        luci.http.write_json({success = false, message = translate("Please review the update notes and confirm the version first")})
+        return
+    end
+
+    if fs.access("/usr/lib/minigate/update.sh") then
+        ok = sys.call("runner=$(mktemp /tmp/minigate-update-run.XXXXXX)" ..
+            " && cp /usr/lib/minigate/update.sh \"$runner\" && chmod 700 \"$runner\"" ..
+            " && ( ( /bin/sh \"$runner\" apply " .. shellquote(version) ..
+            "; rm -f \"$runner\" ) >/dev/null 2>&1 & )") == 0
+    end
+
+    luci.http.prepare_content("application/json")
+    luci.http.write_json({
+        success = ok,
+        message = ok and translate("Update task started") or translate("Unable to start update task")
+    })
+end
+
+function action_uninstall()
+    local sys = require "luci.sys"
+    local fs = require "nixio.fs"
+    local confirm = luci.http.formvalue("confirm")
+    local purge = luci.http.formvalue("purge")
+    local ok = false
+
+    if confirm ~= "uninstall-minigate" or (purge ~= "0" and purge ~= "1") then
+        luci.http.status(400, "Bad Request")
+        luci.http.prepare_content("application/json")
+        luci.http.write_json({success = false, message = translate("Invalid uninstall confirmation, please try again")})
+        return
+    end
+
+    if fs.access("/usr/lib/minigate/uninstall.sh") then
+        ok = sys.call("runner=$(mktemp /tmp/minigate-uninstall.XXXXXX)" ..
+            " && cp /usr/lib/minigate/uninstall.sh \"$runner\" && chmod 700 \"$runner\"" ..
+            " && ( ( sleep 1; /bin/sh \"$runner\" " .. shellquote(purge) ..
+            "; rm -f \"$runner\" ) >/dev/null 2>&1 & )") == 0
+    end
+
+    luci.http.prepare_content("application/json")
+    luci.http.write_json({
+        success = ok,
+        message = ok and translate("Uninstall task started") or translate("Unable to start uninstall task")
+    })
 end
 
 function action_status()
@@ -100,7 +215,8 @@ function action_status()
             status=uci:get("minigate","acme","status")or"unknown",
             last_domain=uci:get("minigate","acme","last_domain")or"",
             last_issue=uci:get("minigate","acme","last_issue")or"",
-            cert_expiry=uci:get("minigate","acme","cert_expiry")or""
+            cert_expiry=uci:get("minigate","acme","cert_expiry")or"",
+            last_error=uci:get("minigate","acme","last_error")or""
         }
     })
 end
@@ -120,21 +236,127 @@ end
 
 function action_acme_issue()
     local sys=require"luci.sys"; local d=luci.http.formvalue("domain")or""
-    local cmd="/bin/sh /usr/lib/minigate/acme.sh issue"; if d~=""then cmd=cmd.." '"..d.."'"end
+    local cmd="/bin/sh /usr/lib/minigate/acme.sh issue"; if d~=""then cmd=cmd.." "..shellquote(d)end
     sys.call(cmd.." 2>&1")
     local uci=require"luci.model.uci".cursor(); local st=uci:get("minigate","acme","status")or"unknown"
-    luci.http.prepare_content("application/json"); luci.http.write_json({success=(st=="ok"),message=(st=="ok") and translate("Certificate issued successfully") or translate("Certificate issuance failed, check log")})
+    local le=uci:get("minigate","acme","last_error")or""
+    local msg=(st=="ok" and le~="")and translate("Existing certificate is still valid; the latest issuance failed but the valid certificate was kept") or ((st=="ok") and translate("Certificate issued successfully") or translate("Certificate issuance failed, check log"))
+    luci.http.prepare_content("application/json"); luci.http.write_json({success=(st=="ok"),message=msg})
 end
 
 function action_ddns_sync()
     local sys=require"luci.sys"; local sec=luci.http.formvalue("section")or""
-    if sec~=""then sys.call("/bin/sh /usr/lib/minigate/ddns.sh single '"..sec.."' 2>&1")
+    if sec~=""then sys.call("/bin/sh /usr/lib/minigate/ddns.sh single "..shellquote(sec).." 2>&1")
     else sys.call("/bin/sh /usr/lib/minigate/ddns.sh force 2>&1") end
     local uci=require"luci.model.uci".cursor()
     local st=sec~=""and(uci:get("minigate",sec,"status")or"unknown")or"done"
     local ip=sec~=""and(uci:get("minigate",sec,"last_ip")or"")or""
     local ip6=sec~=""and(uci:get("minigate",sec,"last_ip6")or"")or""
     luci.http.prepare_content("application/json"); luci.http.write_json({success=(st=="ok"or st=="partial"),status=st,ip=ip,ip6=ip6})
+end
+
+local function history_section_name(value)
+    return tostring(value or ""):gsub("[^%w_%-]", "_")
+end
+
+local function history_ip_valid(family, ip)
+    if family == "ipv4" then
+        return ip:match("^%d+%.%d+%.%d+%.%d+$") ~= nil
+    end
+    return ip:match("^[%x:]+$") ~= nil and ip:find(":", 1, true) ~= nil
+end
+
+local function read_history_events(path, family, now)
+    local events = {}
+    local file = io.open(path, "r")
+    if not file then return events end
+
+    for line in file:lines() do
+        local raw_ts, ip = line:match("^(%d+)\t([^\t\r\n]+)$")
+        local ts = tonumber(raw_ts)
+        if ts and ts > 0 and ts <= now + 300 and history_ip_valid(family, ip or "") then
+            local previous = events[#events]
+            if not previous or previous.ip ~= ip then
+                events[#events + 1] = {timestamp=ts, ip=ip}
+            end
+        end
+    end
+    file:close()
+    table.sort(events, function(a, b) return a.timestamp < b.timestamp end)
+    return events
+end
+
+function action_ddns_history()
+    local uci = require "luci.model.uci".cursor()
+    local history_dir = os.getenv("MINIGATE_HISTORY_DIR") or "/etc/minigate/ddns-history"
+    local requested = luci.http.formvalue("section") or ""
+    local now = os.time()
+    local cutoff = now - 86400
+    local rows = {}
+    local sections = {}
+
+    if #requested > 64 or (requested ~= "" and not requested:match("^[%w_%-]+$")) then
+        luci.http.status(400, "Bad Request")
+        luci.http.prepare_content("application/json")
+        luci.http.write_json({success=false, message=translate("Invalid DDNS record parameter")})
+        return
+    end
+
+    uci:foreach("minigate", "ddns", function(section)
+        local name = section[".name"] or ""
+        if name ~= "" and (requested == "" or requested == name) then
+            sections[#sections + 1] = {
+                name=name,
+                domain=section.domain or name,
+                enabled=(section.enabled == "1" or section.enabled == true),
+                ip_version=section.ip_version or "ipv4"
+            }
+        end
+    end)
+
+    for _, section in ipairs(sections) do
+        if section.enabled then
+            local families = {}
+            if section.ip_version == "ipv4" or section.ip_version == "dual" then families[#families + 1] = "ipv4" end
+            if section.ip_version == "ipv6" or section.ip_version == "dual" then families[#families + 1] = "ipv6" end
+
+            for _, family in ipairs(families) do
+                local path = history_dir .. "/" .. history_section_name(section.domain) .. "." .. family .. ".tsv"
+                local events = read_history_events(path, family, now)
+                for index, event in ipairs(events) do
+                    local next_event = events[index + 1]
+                    local end_time = next_event and next_event.timestamp or now
+                    if end_time > cutoff and event.timestamp <= now then
+                        rows[#rows + 1] = {
+                            section=section.name,
+                            domain=section.domain,
+                            family=family,
+                            ip=event.ip,
+                            start_time=event.timestamp,
+                            end_time=end_time,
+                            duration=math.max(0, end_time - event.timestamp),
+                            active=(next_event == nil)
+                        }
+                    end
+                end
+            end
+        end
+    end
+
+    table.sort(rows, function(a, b)
+        if a.start_time == b.start_time then return a.domain < b.domain end
+        return a.start_time > b.start_time
+    end)
+
+    luci.http.prepare_content("application/json")
+    luci.http.write_json({
+        success=true,
+        generated_at=now,
+        window_start=cutoff,
+        window_seconds=86400,
+        sections=sections,
+        records=rows
+    })
 end
 
 function action_proxy_access()

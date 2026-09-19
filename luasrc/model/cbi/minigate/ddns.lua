@@ -100,6 +100,10 @@ o.cfgvalue=function(self,section)
     return h
 end
 
+-- IP change history for the last 24 hours
+s=m:section(SimpleSection)
+s.template="minigate/ddns_history"
+
 -- Inject JS
 s=m:section(NamedSection,"global","global"); s.anonymous=true
 o=s:option(DummyValue,"_js"," "); o.rawhtml=true
