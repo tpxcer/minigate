@@ -1,20 +1,24 @@
 include $(TOPDIR)/rules.mk
 
-LUCI_TITLE:=LuCI MiniGate (DDNS + ACME + Reverse Proxy + Login Guard)
-LUCI_DEPENDS:=+luci-base +luci-compat +luci-mod-admin-full +nginx-ssl +nginx-mod-stream +openssl-util +wget +curl +jsonfilter +coreutils-stat +nftables
-LUCI_PKGARCH:=all
-
-PKG_NAME:=luci-app-minigate
-# Upstream tags use "YYYY.M.D-N"; apk-tools rejects '-' except in the -rN
-# release separator, so the upstream "-2" is mapped to the apk-legal
-# patchlevel suffix "_p2". update.sh/install.sh verify PKG_VERSION in the
-# downloaded upstream source, not this file, so the mapping is safe.
-PKG_VERSION:=2026.9.18_p2
-PKG_RELEASE:=1
+PKG_NAME:=minigate
+PKG_VERSION:=2026.10.17
+PKG_RELEASE:=
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=MiniGate
 
-include $(TOPDIR)/feeds/luci/luci.mk
+include $(INCLUDE_DIR)/package.mk
+
+define Package/$(PKG_NAME)
+	SECTION:=luci
+	CATEGORY:=LuCI
+	SUBMENU:=3. Applications
+	TITLE:=LuCI - MiniGate (DDNS + ACME + Reverse Proxy + Login Guard)
+	DEPENDS:=+luci-base +luci-compat +nginx-ssl +nginx-mod-stream +openssl-util +wget +curl +jsonfilter +coreutils-stat +nftables
+	PROVIDES:=luci-app-minigate
+	CONFLICTS:=luci-app-minigate
+	VERSION:=$(if $(CONFIG_USE_APK),$(subst -,-r,$(PKG_VERSION)),$(PKG_VERSION))
+	PKGARCH:=all
+endef
 
 define Package/$(PKG_NAME)/description
 Lightweight gateway management for OpenWrt: Cloudflare DDNS, Let's Encrypt SSL certificates,
@@ -44,6 +48,7 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_BIN) ./root/usr/lib/minigate/login_guard.sh $(1)/usr/lib/minigate/
 	$(INSTALL_BIN) ./root/usr/lib/minigate/update.sh $(1)/usr/lib/minigate/
 	$(INSTALL_BIN) ./root/usr/lib/minigate/uninstall.sh $(1)/usr/lib/minigate/
+	$(INSTALL_BIN) ./root/usr/lib/minigate/after_commit.sh $(1)/usr/lib/minigate/
 
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./root/etc/config/minigate $(1)/etc/config/
@@ -75,7 +80,4 @@ define Package/$(PKG_NAME)/prerm
 exit 0
 endef
 
-# NOTE: luci.mk already calls BuildPackage internally, but scan.mk locates
-# packages by grepping each Makefile for a literal `call BuildPackage`, so
-# this explicit call doubles as the scan anchor and must not be removed.
 $(eval $(call BuildPackage,$(PKG_NAME)))

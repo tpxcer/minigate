@@ -5,7 +5,7 @@ local uc = require "luci.model.uci".cursor()
 m = Map("minigate", translate("MiniGate - Reverse Proxy"), translate("Changes take effect automatically after save."))
 
 m.on_after_commit = function(self)
-    sys.call("sleep 1 && /bin/sh /usr/lib/minigate/proxy.sh reload >/dev/null 2>&1 &")
+    sys.call("/bin/sh /usr/lib/minigate/after_commit.sh proxy >/dev/null 2>&1")
 end
 
 local ddns_domains = {}
@@ -33,6 +33,25 @@ s.anonymous = true
 o = s:option(Flag, "http_redirect", translate("Enable HTTP redirect"))
 o.default = "0"
 o.rmempty = false
+
+local lan_ip_auto = uc:get("network", "lan", "ipaddr")
+if type(lan_ip_auto) == "table" then lan_ip_auto = lan_ip_auto[1] end
+lan_ip_auto = lan_ip_auto and lan_ip_auto:match("^(%d+%.%d+%.%d+%.%d+)")
+
+s = m:section(NamedSection, "global", "global", translate("LAN Direct Resolution"),
+    translate("Let LAN devices resolve the proxied domains on this page directly to this machine's LAN address: traffic bypasses the public IP, hairpin NAT on the main router, upstream DNS caches, and the proxy itself; public DNS resolution is unchanged.") ..
+    " " ..
+    translate("Only affects devices using this machine's DNS (dnsmasq), and requires the public port mapping to keep the same port numbers."))
+s.anonymous = true
+
+o = s:option(Flag, "lan_dns", translate("Enable LAN direct resolution"))
+o.default = "0"
+o.rmempty = false
+
+o = s:option(Value, "lan_ip", translate("LAN address to resolve to"), translate("Leave empty to use the LAN interface IPv4 address automatically."))
+o.datatype = "ip4addr"
+o.placeholder = lan_ip_auto and translate("Auto") .. " (" .. lan_ip_auto .. ")" or translate("Auto")
+o:depends("lan_dns", "1")
 
 -- ================================
 -- 通配符域名

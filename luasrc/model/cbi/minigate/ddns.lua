@@ -1,12 +1,18 @@
 local m,s,o
 local sys=require"luci.sys"
 
+local function esc(v)
+    v=tostring(v or "")
+    v=v:gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;")
+    v=v:gsub('"',"&quot;"):gsub("'","&#39;")
+    return v
+end
+
 m=Map("minigate", translate("MiniGate - Dynamic DNS"), translate("Supports multiple domains and IPv4/IPv6 dual-stack. Syncs immediately after save. Requires global switch to be enabled."))
 
+-- 只重新同步 DDNS，不重启反向代理和登录防护
 m.on_after_commit=function(self)
-    sys.call("/bin/sh /usr/lib/minigate/ddns.sh force >/dev/null 2>&1 &")
-    local en=self.uci:get("minigate","global","enabled")
-    if en=="1"then sys.call("/etc/init.d/minigate restart >/dev/null 2>&1 &") end
+    sys.call("/bin/sh /usr/lib/minigate/after_commit.sh ddns >/dev/null 2>&1")
 end
 
 s=m:section(TypedSection,"ddns", translate("DDNS Records"))
@@ -62,6 +68,7 @@ o:depends({ip_source="url",ip_version="ipv6"})
 o:depends({ip_source="url",ip_version="dual"})
 
 o=s:option(Value,"check_interval", translate("Interval (seconds)")); o.datatype="uinteger"; o.default="300"
+o.description= translate("Minimum 300 seconds. The cron job checks every 5 minutes; the actual interval is rounded up to a multiple of 5 minutes.")
 
 o=s:option(DummyValue,"_info", translate("Status")); o.rawhtml=true
 o.cfgvalue=function(self,section)
@@ -85,14 +92,14 @@ o.cfgvalue=function(self,section)
     elseif st=="partial"then
         h='<span style="color:#ff9800">&#9888; '..t_partial..'</span>'
     elseif st=="error"then
-        h='<span style="color:#f44336">&#10007; '..(msg~=""and msg or t_error)..'</span>'
+        h='<span style="color:#f44336">&#10007; '..esc(msg~=""and msg or t_error)..'</span>'
     else h='<span style="color:#999">'..t_notsynced..'</span>' end
 
-    if ip~=""then h=h..'<br><span style="font-size:11px;color:#888">A: '..ip..'</span>' end
-    if ip6~=""then h=h..'<br><span style="font-size:11px;color:#2196f3">AAAA: '..ip6..'</span>' end
-    if msg~=""and st~="error"then h=h..'<br><span style="font-size:11px;color:#888">'..msg..'</span>' end
-    if lu~=""then h=h..'<br><span style="font-size:11px;color:#888">'..t_updated..lu..'</span>' end
-    if ns~=""then h=h..'<br><span style="font-size:11px;color:#888">'..t_next..ns..'</span>' end
+    if ip~=""then h=h..'<br><span style="font-size:11px;color:#888">A: '..esc(ip)..'</span>' end
+    if ip6~=""then h=h..'<br><span style="font-size:11px;color:#2196f3">AAAA: '..esc(ip6)..'</span>' end
+    if msg~=""and st~="error"then h=h..'<br><span style="font-size:11px;color:#888">'..esc(msg)..'</span>' end
+    if lu~=""then h=h..'<br><span style="font-size:11px;color:#888">'..t_updated..esc(lu)..'</span>' end
+    if ns~=""then h=h..'<br><span style="font-size:11px;color:#888">'..t_next..esc(ns)..'</span>' end
 
     h=h..'<br><button class="cbi-button cbi-button-action" style="margin-top:4px;font-size:12px;padding:2px 10px" '
     h=h..'onclick="doSync(\''..section..'\',this)">'..t_syncnow..'</button>'
@@ -109,10 +116,29 @@ s=m:section(NamedSection,"global","global"); s.anonymous=true
 o=s:option(DummyValue,"_js"," "); o.rawhtml=true
 o.cfgvalue=function()
     local url=luci.dispatcher.build_url("admin/services/minigate/ddns_sync")
-    local t_syncing = translate("Syncing...")
-    local t_syncnow = translate("Sync now")
-    local t_failed  = translate("Failed")
-    return '<script type="text/javascript">function doSync(s,b){b.disabled=true;b.textContent="'..t_syncing..'";var e=document.getElementById("sr-"+s);e.textContent="";XHR.get("'..url..'",{section:s},function(x,d){b.disabled=false;b.textContent="'..t_syncnow..'";if(d&&d.success){e.innerHTML=\'<span style="color:#4caf50">\\u2713 \'+d.ip+(d.ip6?\' / \'+d.ip6:\'\')+\'</span>\';setTimeout(function(){location.reload()},1500)}else e.innerHTML=\'<span style="color:#f44336">\\u2717 '..t_failed..'</span>\'})}</script>'
+    local t_syncing  = translate("Syncing...")
+    local t_syncnow  = translate("Sync now")
+    local t_fail_log = translate("Sync failed, check logs")
+    local t_fail_net = translate("Request failed, check your network and retry")
+    return[[<script type="text/javascript">
+function doSync(s,b){
+    var e=document.getElementById("sr-"+s),done=false;
+    function show(ok,text){var span=document.createElement("span");span.style.color=ok?"#4caf50":"#f44336";span.textContent=text;e.textContent="";e.appendChild(span);}
+    function finish(x,d){
+        if(done)return;done=true;
+        b.disabled=false;b.textContent="]]..t_syncnow..[[";
+        if(d&&d.success){
+            show(true,"\u2713 "+[d.ip,d.ip6].filter(Boolean).join(" / "));
+            setTimeout(function(){location.reload()},1500);
+        }else{
+            show(false,"\u2717 "+((d&&d.message)||(d?"]]..t_fail_log..[[":"]]..t_fail_net..[[")));
+        }
+    }
+    b.disabled=true;b.textContent="]]..t_syncing..[[";e.textContent="";
+    var p=XHR.post("]]..url..[[",{section:s},finish);
+    if(p&&typeof p.catch==="function")p.catch(function(){finish(null,null)});
+}
+</script>]]
 end
 
 return m

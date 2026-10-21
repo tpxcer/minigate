@@ -2,9 +2,9 @@
 
 一个类似 Lucky 的轻量级 OpenWrt 应用，提供四大核心功能：DDNS、SSL 证书、反向代理、登录防护。
 
-当前版本：**v2026.9.18-2**。项目名称、仓库名及 OpenWrt 内部包名均为 **`minigate`**。
+当前版本：**v2026.10.17**。项目名称、仓库名及 OpenWrt 内部包名均为 **`minigate`**。
 
-> OpenWrt 用户请从 [Releases](https://github.com/tpxcer/minigate/releases/latest) 下载 `minigate_2026.9.18-2_all.ipk`。不要把 GitHub 自动生成的 `Source code (zip)` / `Source code (tar.gz)` 当安装包上传到 LuCI。
+> OpenWrt 用户请从 [Releases](https://github.com/tpxcer/minigate/releases/latest) 下载 `minigate_2026.10.17_all.ipk`。不要把 GitHub 自动生成的 `Source code (zip)` / `Source code (tar.gz)` 当安装包上传到 LuCI。
 
 ## 项目定位
 
@@ -34,9 +34,10 @@ minigate 面向需要自托管轻量网关能力的 OpenWrt / ImmortalWrt 用户
 - **Cloudflare** DNS API 支持
 - **IPv4 / IPv6 / 双栈** 模式，同时更新 A 和 AAAA 记录
 - 自动检测 WAN IP 变化并更新 DNS 记录
+- 公网记录变化成功后无重启刷新 sing-box 与 dnsmasq DNS 缓存，减少局域网继续命中旧地址
 - 同名同类型记录重复时，保留匹配当前 IP 的记录并清理其余旧记录，避免旧 IP 继续参与解析
 - 支持从网络接口或外部 URL 获取 IP
-- 可配置检查间隔和强制更新间隔
+- 每条记录可配置检查间隔（最小 5 分钟，按 5 分钟取整）
 - 一键手动触发更新
 - 最近一天 IP 变化明细，显示 IPv4/IPv6 地址、开始时间、结束时间和持续时长
 
@@ -57,6 +58,7 @@ minigate 面向需要自托管轻量网关能力的 OpenWrt / ImmortalWrt 用户
 - 多站点管理
 - **直接 IP 访问拒绝**：只允许域名访问，扫描器直接断开
 - **未知 Host 拒绝**：同一监听端口下，未配置的域名/前缀不会落到第一个反代站点
+- **局域网直连解析**（可选）：内网设备把代理域名直接解析到本机 LAN 地址，公网 IP 变化、上游 DNS 缓存过期或主路由不支持回流时，内网访问不受影响，流量也不进入代理
 
 ### 🛡 登录防护 (Login Guard)
 - 监控 **SSH（dropbear）** 和 **LuCI 网页** 登录失败
@@ -90,20 +92,20 @@ minigate 面向需要自托管轻量网关能力的 OpenWrt / ImmortalWrt 用户
 
 从 [Releases](https://github.com/tpxcer/minigate/releases/latest) 下载：
 
-`minigate_2026.9.18-2_all.ipk`
+`minigate_2026.10.17_all.ipk`
 
 **通过 LuCI 界面安装：**
 1. 打开 LuCI → **系统** → **软件包**
 2. 点击 **上传软件包**
-3. 选择 `minigate_2026.9.18-2_all.ipk`，点击安装
+3. 选择 `minigate_2026.10.17_all.ipk`，点击安装
 
 **通过命令行安装：**
 
 ```bash
 cd /tmp
-wget -O minigate_2026.9.18-2_all.ipk https://github.com/tpxcer/minigate/releases/download/v2026.9.18-2/minigate_2026.9.18-2_all.ipk
+wget -O minigate_2026.10.17_all.ipk https://github.com/tpxcer/minigate/releases/download/v2026.10.17/minigate_2026.10.17_all.ipk
 opkg update
-opkg install /tmp/minigate_2026.9.18-2_all.ipk
+opkg install /tmp/minigate_2026.10.17_all.ipk
 rm -f /tmp/luci-indexcache /tmp/luci-modulecache 2>/dev/null
 /etc/init.d/uhttpd restart
 /etc/init.d/minigate restart
@@ -122,7 +124,7 @@ Release 用的 `.ipk` 请用仓库脚本生成，避免生成 Debian 风格 ar �
 脚本会输出：
 
 ```text
-dist/minigate_2026.9.18-2_all.ipk
+dist/minigate_2026.10.17_all.ipk
 ```
 
 该文件外层是 OpenWrt/ImmortalWrt 24.10 兼容的 `tar.gz`，内部成员顺序为 `debian-binary`、`control.tar.gz`、`data.tar.gz`。
@@ -150,7 +152,7 @@ wget -qO- https://raw.githubusercontent.com/tpxcer/minigate/main/scripts/install
 需要指定并核对具体版本时，执行：
 
 ```bash
-d="$(mktemp -d /tmp/minigate.XXXXXX)" && cd "$d" && wget -q https://github.com/tpxcer/minigate/releases/download/v2026.9.18-2/minigate-v2026.9.18-2-src.tar.gz && wget -q https://github.com/tpxcer/minigate/releases/download/v2026.9.18-2/SHA256SUMS && grep 'minigate-v2026.9.18-2-src.tar.gz$' SHA256SUMS | sha256sum -c - && tar xzf minigate-v2026.9.18-2-src.tar.gz && sh install.sh && /etc/init.d/uhttpd restart && /etc/init.d/minigate restart
+d="$(mktemp -d /tmp/minigate.XXXXXX)" && cd "$d" && wget -q https://github.com/tpxcer/minigate/releases/download/v2026.10.17/minigate-v2026.10.17-src.tar.gz && wget -q https://github.com/tpxcer/minigate/releases/download/v2026.10.17/SHA256SUMS && grep 'minigate-v2026.10.17-src.tar.gz$' SHA256SUMS | sha256sum -c - && tar xzf minigate-v2026.10.17-src.tar.gz && sh install.sh && /etc/init.d/uhttpd restart && /etc/init.d/minigate restart
 ```
 
 其中 `minigate.XXXXXX` 是临时目录模板，系统会自动把六个 `X` 替换为随机字符，避免与已有目录重名。该命令会校验源码包的 SHA-256、保留现有 minigate 配置并重启 LuCI 与 minigate 服务。
@@ -165,14 +167,14 @@ ssh root@192.168.1.1
 
 # 2. 在路由器上直接下载 Release 源码包
 cd /tmp
-wget -O minigate-src.tar.gz https://github.com/tpxcer/minigate/releases/download/v2026.9.18-2/minigate-v2026.9.18-2-src.tar.gz
-wget -O minigate-SHA256SUMS https://github.com/tpxcer/minigate/releases/download/v2026.9.18-2/SHA256SUMS
-awk '$2 == "minigate-v2026.9.18-2-src.tar.gz" {print $1 "  minigate-src.tar.gz"}' minigate-SHA256SUMS | sha256sum -c - || exit 1
+wget -O minigate-src.tar.gz https://github.com/tpxcer/minigate/releases/download/v2026.10.17/minigate-v2026.10.17-src.tar.gz
+wget -O minigate-SHA256SUMS https://github.com/tpxcer/minigate/releases/download/v2026.10.17/SHA256SUMS
+awk '$2 == "minigate-v2026.10.17-src.tar.gz" {print $1 "  minigate-src.tar.gz"}' minigate-SHA256SUMS | sha256sum -c - || exit 1
 
 # 3. 解压到独立目录并安装
-mkdir -p /tmp/minigate-v2026.9.18-2
-tar xzf minigate-src.tar.gz -C /tmp/minigate-v2026.9.18-2
-cd /tmp/minigate-v2026.9.18-2
+mkdir -p /tmp/minigate-v2026.10.17
+tar xzf minigate-src.tar.gz -C /tmp/minigate-v2026.10.17
+cd /tmp/minigate-v2026.10.17
 sh install.sh
 
 # 4. 启动服务
@@ -222,7 +224,7 @@ SSH 登录后执行上方「方法 2」的一条命令，保留原有配置并�
 ### IPK 升级
 
 ```bash
-opkg install --force-reinstall /tmp/minigate_2026.9.18-2_all.ipk
+opkg install --force-reinstall /tmp/minigate_2026.10.17_all.ipk
 rm -f /tmp/luci-indexcache /tmp/luci-modulecache 2>/dev/null
 /etc/init.d/minigate restart
 ```
@@ -306,6 +308,21 @@ opkg remove minigate 2>/dev/null || apk del minigate 2>/dev/null
 3. 启用 SSL（自动关联 ACME 证书）
 4. 如需输入 `http://域名:监听端口` 后自动进入 HTTPS，开启「HTTP 自动跳转」
 5. 保存并应用；minigate 会自动跟随每条 HTTPS 规则的监听端口，无需额外指定固定跳转端口
+6. 如需内网访问不绕公网，开启「局域网直连解析」（见下方说明）
+
+### 局域网直连解析
+宽带重新拨号后，DDNS 会很快更新公网记录，但主路由或运营商 DNS 可能在一段时间内继续返回旧 IP（部分运营商 DNS 不遵守 TTL），内网访问因此时好时坏；主路由不支持 NAT 回流时也无法从内网访问。
+
+开启后，minigate 在每次启动和重载时把已生成站点的具体域名写入 `/tmp/hosts/minigate`，并通知 dnsmasq 重新加载（不重启任何服务，内容未变时不重载）：
+
+```
+192.168.1.1 app.example.com
+```
+
+- 解析地址默认取 LAN 口 IPv4，也可以手动指定
+- 只覆盖使用本机 dnsmasq 的设备；浏览器自行开启的安全 DNS（DoH）不受影响
+- 内网访问使用与公网相同的端口，因此要求公网端口映射没有改端口号（例如外网 443 映射到内网 2000 时不适用）
+- 关闭开关或停止 minigate 时会移除该文件；也可以手动执行 `/usr/lib/minigate/proxy.sh lan-dns` 重新同步
 
 ### Cloudflare API Token 创建方法
 1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/)
@@ -353,12 +370,14 @@ minigate/
         ├── acme.sh                    # 证书管理
         ├── proxy.sh                   # 反代（协议分流+IPv6+访问日志）
         ├── login_guard.sh             # 登录防护 watcher + CLI
+        ├── after_commit.sh            # LuCI 保存后等配置提交再应用
         └── update.sh                  # GitHub Release 安全更新器
 ```
 
 ## 依赖
 
 - `luci-base` - LuCI Web 界面
+- `luci-compat` - LuCI 的 CBI 页面支持（新版 LuCI 不再默认附带）
 - `nginx-ssl` - Nginx（带 SSL 支持）
 - `nginx-mod-stream` - 在同一入口端口识别 HTTP 与 TLS
 - `openssl-util` - 证书工具
@@ -369,6 +388,32 @@ minigate/
 - `nftables` - 登录防护用（OpenWrt 22.03+ / ImmortalWrt 默认已装）
 
 ## 更新日志
+
+### v2026.10.17
+- 新增「局域网直连解析」（默认关闭）：把已配置的代理域名直接解析到本机 LAN 地址，宽带重新拨号后主路由或运营商 DNS 继续返回旧 IP 时，内网访问不再时好时坏，流量也不进入代理
+- 地区访问控制改用 BusyBox 兼容的访客提取方式（原 `grep -P` 在 BusyBox 上无法运行，扫描实际取不到任何 IP），并跳过局域网、回环、链路本地和运营商 NAT 地址
+
+### v2026.10.14-3
+- 修复 v2026.10.14-2 的登录防护进程匹配过宽：命令行中恰好含有登录防护命令文本的调用方会被当成登录防护一并结束，可能导致更新中断并自动回滚；现在只匹配登录防护的实际启动命令
+- 包含 v2026.10.14-2 的全部修复：停止或重启登录防护时不再遗留 `logread -f`、`tail -f` 子进程
+
+### v2026.10.14-2
+- 修复停止或重启登录防护时遗留 `logread -f`、`tail -f` 子进程的问题；每次重启、更新或保存登录防护设置不再累积孤儿进程
+- 从旧版本升级时，安装脚本先完整结束旧的登录防护进程树，升级本身也不会留下残留进程
+
+### v2026.10.14-1
+- 修复 LuCI 一键卸载和命令行卸载在停止服务后中断、程序和页面未被删除的问题
+- 证书自动续期后重载 Nginx，避免继续使用旧证书直至过期
+- 修复登录防护定时检查逻辑写反：不再每 5 分钟改写封禁文件，防火墙重载后立即恢复封禁
+- DDNS 网络请求增加超时并串行执行；Cloudflare 令牌不再出现在进程参数中；「间隔(秒)」设置现在生效
+- 保存设置后等配置提交再应用；保存动态 DNS 页不再重启反向代理
+- 访问日志等内存日志设置大小上限；封禁、同步、签发等操作改为 POST 并校验 CSRF 令牌
+- 界面：空列表与读取失败分开提示、归属地不再闪烁、后台标签暂停轮询、手机端卡片布局、证书页适配深色主题
+
+### v2026.10.14
+- 公网 IP 更新并经 Cloudflare 确认成功后，无重启刷新 sing-box 与 dnsmasq 的本地 DNS 缓存，减少局域网继续命中旧地址
+- 只有 DNS 记录实际新增、改写、清理重复项，或 MiniGate 本地仍保存旧 IP 时才刷新；普通定时检查不会反复清缓存
+- sing-box 接口或 dnsmasq 不可用时仅记录诊断，不回滚已成功的 DDNS 更新，也不重启 Open-Box、sing-box 或整套代理
 
 ### v2026.9.18-2
 - 修复 DDNS 历史写入与 LuCI 查询使用不同 UCI 节名称，导致“最近一天 IP 变化明细”无法找到记录的问题

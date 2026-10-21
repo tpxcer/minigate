@@ -715,3 +715,56 @@ msgstr "读取失败，请稍后重试"
 
 msgid "Unable to load IP change history"
 msgstr "无法读取 IP 变化明细"
+
+# ── merge: upstream v2026.10.17 additions ──────────────────────────────────────
+
+msgid "Minimum 300 seconds. The cron job checks every 5 minutes; the actual interval is rounded up to a multiple of 5 minutes."
+msgstr "最小 300 秒。定时任务每 5 分钟检查一次，实际间隔按 5 分钟向上取整。"
+
+msgid "Sync failed, check logs"
+msgstr "同步失败，请查看日志"
+
+msgid "Request failed, check your network and retry"
+msgstr "请求失败，请检查网络后重试"
+
+msgid "Request incomplete: installation may still be running in the background. Refresh later to check acme.sh status."
+msgstr "请求未完成：安装可能仍在后台进行，请稍后刷新页面查看 acme.sh 状态"
+
+msgid "Request timed out: issuance may still be running in the background. Refresh later to check certificate status."
+msgstr "请求超时：签发可能仍在后台进行，请稍后刷新页面查看证书状态"
+
+msgid "Failed to read access records, retrying automatically"
+msgstr "访问记录读取失败，稍后自动重试"
+
+msgid "Read failed"
+msgstr "读取失败"
+
+msgid "Unban failed, refresh the page and retry"
+msgstr "解封失败，请刷新页面后重试"
+
+msgid "Ban failed, refresh the page and retry"
+msgstr "封禁失败，请刷新页面后重试"
+
+msgid "Flush failed, refresh the page and retry"
+msgstr "清空失败，请刷新页面后重试"
+
+msgid "LAN Direct Resolution"
+msgstr "局域网直连解析"
+
+msgid "Let LAN devices resolve the proxied domains on this page directly to this machine's LAN address: traffic bypasses the public IP, hairpin NAT on the main router, upstream DNS caches, and the proxy itself; public DNS resolution is unchanged."
+msgstr "让局域网设备把本页的代理域名直接解析到本机 LAN 地址：访问不经过公网 IP、主路由回流和上游 DNS 缓存，也不进入代理；公网解析不变。"
+
+msgid "Only affects devices using this machine's DNS (dnsmasq), and requires the public port mapping to keep the same port numbers."
+msgstr "仅对使用本机 DNS（dnsmasq）的设备生效，且要求公网端口映射没有改端口号。"
+
+msgid "Enable LAN direct resolution"
+msgstr "启用局域网直连解析"
+
+msgid "LAN address to resolve to"
+msgstr "解析到的 LAN 地址"
+
+msgid "Leave empty to use the LAN interface IPv4 address automatically."
+msgstr "留空自动使用 LAN 口 IPv4 地址。"
+
+msgid "Auto"
+msgstr "自动"

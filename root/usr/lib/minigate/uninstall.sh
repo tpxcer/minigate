@@ -1,5 +1,6 @@
 #!/bin/sh
 set -u
+umask 077
 
 PURGE="${1:-0}"
 ROOT="${MINIGATE_ROOT:-}"
@@ -108,11 +109,12 @@ stop_process_tree() {
 }
 
 stop_services() {
-    local init pid
+    local init pid program_dir
     [ "$SKIP_SERVICES" = "1" ] && return 0
+    program_dir="$(root_path /usr/lib/minigate)"
 
-    if [ -z "$ROOT" ] && command -v pgrep >/dev/null 2>&1; then
-        for pid in $(pgrep -f '/usr/lib/minigate/login_guard.sh run' 2>/dev/null); do
+    if command -v pgrep >/dev/null 2>&1; then
+        for pid in $(pgrep -f "^/bin/sh ${program_dir}/login_guard.sh run" 2>/dev/null); do
             stop_process_tree "$pid"
         done
     fi
@@ -129,11 +131,14 @@ stop_services() {
             ''|*[!0-9]*) ;;
             *) kill "$pid" 2>/dev/null || true ;;
         esac
-        if command -v pgrep >/dev/null 2>&1; then
-            for pid in $(pgrep -f '/usr/lib/minigate/' 2>/dev/null); do
-                stop_process_tree "$pid"
-            done
-        fi
+    fi
+
+    # 只结束以 /bin/sh 直接运行的 minigate 脚本。BusyBox pgrep 只排除自身，
+    # 宽泛匹配会命中本脚本或 LuCI 启动卸载的外层 sh -c，导致卸载中途自杀。
+    if command -v pgrep >/dev/null 2>&1; then
+        for pid in $(pgrep -f "^/bin/sh ${program_dir}/" 2>/dev/null); do
+            [ "$pid" = "$$" ] || stop_process_tree "$pid"
+        done
     fi
 }
 
@@ -208,9 +213,20 @@ remove_program_files() {
 }
 
 remove_runtime_files() {
-    local tmp_dir log_dir
+    local tmp_dir log_dir lan_hosts pids
     tmp_dir="$(root_path /tmp)"
     log_dir="$(root_path /var/log)"
+
+    # 正常由 init stop 移除；这里兜底，避免卸载后 dnsmasq 仍把代理域名解析到本机
+    lan_hosts="$(root_path /tmp/hosts/minigate)"
+    if [ -f "$lan_hosts" ]; then
+        rm -f "$lan_hosts"
+        if [ "$SKIP_SERVICES" != "1" ] && [ -z "$ROOT" ]; then
+            pids="$(pidof dnsmasq 2>/dev/null || true)"
+            [ -z "$pids" ] || kill -HUP $pids 2>/dev/null || true
+        fi
+    fi
+
     rm -rf \
         "$(root_path /var/run/minigate)" \
         "$(root_path /tmp/minigate-update)" \
@@ -224,10 +240,11 @@ remove_runtime_files() {
         "$tmp_dir"/minigate_proxy_*.tmp \
         "$tmp_dir"/minigate_default_*.tmp \
         "$tmp_dir"/minigate_stream_*.tmp \
-        "$tmp_dir"/minigate_ddns_*.cache
+        "$tmp_dir"/minigate_ddns_*.cache \
+        "$tmp_dir"/minigate_ddns_*.checked
 
     if [ "$PURGE" = "1" ]; then
-        rm -f "$(root_path /etc/config/minigate)" "$log_dir"/minigate-*.log
+        rm -f "$(root_path /etc/config/minigate)" "$log_dir"/minigate-*.log "$log_dir"/minigate-*.log.1
         rm -rf "$(root_path /etc/minigate)"
     fi
 }
