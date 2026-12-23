@@ -117,7 +117,7 @@ local t_cannot    = translate("Unable to load IP change history")
 
     function formatTime(timestamp){
         if(!timestamp)return '-';
-        return new Date(timestamp*1000).toLocaleString('zh-CN',{hour12:false});
+        return new Date(timestamp*1000).toLocaleString(undefined,{hour12:false});
     }
 
     function formatDuration(seconds){

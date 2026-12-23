@@ -3,14 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { scriptFrom } = require('./helpers/i18n.cjs');
 
 const root = path.resolve(__dirname, '..');
 
 function pageScript(file) {
-    const source = fs.readFileSync(path.join(root, file), 'utf8');
-    const start = source.indexOf('<script type="text/javascript">');
-    const end = source.indexOf('</script>', start);
-    return source.slice(start + '<script type="text/javascript">'.length, end).replace(/\]\] \.\. (\w+) \.\. \[\[/g, '$1');
+    return scriptFrom(fs.readFileSync(path.join(root, file), 'utf8'));
 }
 
 function fakePage(script, { storageBlocked = false } = {}) {
@@ -112,9 +110,11 @@ test('overview distinguishes request results and never labels blocked requests a
     take(page, 'au').callback(null, { visitors });
     const html = page.element('mg-v-list').innerHTML;
     for (const label of ['已拦截', '已转发', '已响应', '请求失败', '结果未知', 'HTTP 444', 'HTTP 403',
-        '无状态码', '近5分钟有请求', '5分钟内无新请求', '总计 6', '拦截 1 · 转发 2 · 其他 3', '拦截 0 · 转发 2 · 其他 3']) {
+        '无状态码', '总计 6', '拦截 1 · 转发 2 · 其他 3', '拦截 0 · 转发 2 · 其他 3']) {
         assert.ok(html.includes(label), label);
     }
+    assert.match(html, /近\s*5\s*分钟有请求/);
+    assert.match(html, /5\s*分钟内无新请求/);
     assert.doesNotMatch(html, /在线|离线|mg-dot/);
 });
 
@@ -174,7 +174,7 @@ test('overview certificate card shows expiry dates, days left and test certifica
     const body = page.element('mg-a2').innerHTML;
     assert.match(body, /到期 2026-11-02（剩 5 天）/);
     assert.match(body, /测试证书，浏览器不信任/);
-    assert.match(body, /最近一次签发：签发失败/);
+    assert.match(body, /最近一次签发：\s*签发失败/);
 
     const staging = fakePage(overviewScript);
     take(staging, 'su').callback(null, statusData({ certs: [{ domain: 'x.example.com', expires_date: '2027-01-20', days_left: 84, staging: true }] }));
@@ -200,10 +200,7 @@ test('overview proxy card links sites safely and surfaces configuration problems
 });
 
 function ddnsPageScript() {
-    const source = fs.readFileSync(path.join(root, 'luasrc/model/cbi/minigate/ddns.lua'), 'utf8');
-    const start = source.indexOf('<script type="text/javascript">');
-    const end = source.indexOf('</script>', start);
-    return source.slice(start + '<script type="text/javascript">'.length, end).replace(/\]\]\.\.(\w+)\.\.\[\[/g, '$1');
+    return pageScript('luasrc/model/cbi/minigate/ddns.lua');
 }
 
 test('manual DDNS sync runs in the background and updates the row without reloading the page', () => {
@@ -216,7 +213,7 @@ test('manual DDNS sync runs in the background and updates the row without reload
     take(page, 'job').callback(null, { running: false, done: true, success: true, status: 'ok', ip: '198.51.100.20', updated: '2026-10-28 10:00:00' });
     assert.equal(reloaded, false);
     assert.equal(button.disabled, false);
-    assert.match(page.element('sr-cfg01').innerHTML, /同步完成 198\.51\.100\.20/);
+    assert.match(page.element('sr-cfg01').innerHTML, /同步完成[:：]?\s*198\.51\.100\.20/);
     assert.match(page.element('ss-cfg01').innerHTML, /A: 198\.51\.100\.20/);
 });
 
