@@ -1,101 +1,41 @@
 local m, s, o
-local sys = require "luci.sys"
 
-m = Map("minigate", translate("MiniGate Gateway"), translate("Lightweight gateway management: DDNS (IPv4/IPv6 dual-stack), SSL certificate issuance, reverse proxy."))
+-- 保存并应用后由 procd 的配置触发器重载服务（见 /etc/init.d/minigate）
+m = Map("minigate", "MiniGate", "轻量级网关管理：动态域名解析（IPv4/IPv6双栈）、SSL 证书签发、反向代理和登录防护。")
 
-m.on_after_commit = function(self)
-    local en = self.uci:get("minigate", "global", "enabled")
-    sys.call("/bin/sh /usr/lib/minigate/after_commit.sh " .. (en == "1" and "restart" or "stop") .. " >/dev/null 2>&1")
-end
-
-s = m:section(NamedSection, "global", "global", translate("Service Status"))
+-- 总开关放在最上方，新安装时不必翻到页面底部寻找
+s = m:section(NamedSection, "global", "global", "全局设置")
 s.anonymous = true
-s:tab("status", translate("Overview"))
+o = s:option(Flag, "enabled", "启用 MiniGate")
+o.description = "总开关。关闭后停止 DDNS 定时任务、证书续期和反向代理；登录防护单独控制。点击「保存并应用」后生效。"
+o.rmempty = false
 
-local su = luci.dispatcher.build_url("admin/services/minigate/status")
+s = m:section(NamedSection, "global", "global", "服务状态")
+s.anonymous = true
 
-o = s:taboption("status", DummyValue, "_status")
+o = s:option(DummyValue, "_status")
 o.rawhtml = true
 o.cfgvalue = function()
     local su = luci.dispatcher.build_url("admin/services/minigate/status")
     local au = luci.dispatcher.build_url("admin/services/minigate/proxy_access")
     local gu = luci.dispatcher.build_url("admin/services/minigate/geo_lookup")
-    local t_ddns     = translate("Dynamic DNS")
-    local t_cert     = translate("SSL/TLS Certificate")
-    local t_proxy    = translate("Reverse Proxy")
-    local t_accesslog = translate("Access Log")
-    local t_show     = translate("Show")
-    local t_status   = translate("Status")
-    local t_ip       = translate("IP Address")
-    local t_loc      = translate("Location")
-    local t_last     = translate("Last Visit")
-    local t_domain   = translate("Domain")
-    local t_count    = translate("Count")
-    local t_loading  = translate("Loading...")
-    local t_norecord = translate("No access records yet.")
-    local t_readfail = translate("Failed to read access records, retrying automatically")
-    local t_unknown  = translate("Unknown")
-    local t_status_fail = translate("Read failed")
-    local t_online   = translate("Online")
-    local t_offline  = translate("Offline")
-    local t_querying = translate("Querying...")
-    local t_notcfg   = translate("Not configured")
-    local t_disabled = translate("Disabled")
-    local t_stopped  = translate("Stopped")
-    local t_expires  = translate("Expires: ")
-    local t_updated  = translate("Updated: ")
-    local t_next     = translate("Next: ")
-    local t_nginxrun = translate("Nginx running")
-    local t_running  = translate("Running")
-    local t_valid    = translate("Valid")
-    local t_partial  = translate("Partial")
-    local t_error_s  = translate("Error")
     local uu = luci.dispatcher.build_url("admin/services/minigate/update_status")
     local xu = luci.dispatcher.build_url("admin/services/minigate/update_auto")
     local cu = luci.dispatcher.build_url("admin/services/minigate/update_check")
     local iu = luci.dispatcher.build_url("admin/services/minigate/update_apply")
     local du = luci.dispatcher.build_url("admin/services/minigate/uninstall")
     local services_url = luci.dispatcher.build_url("admin/services")
-    local t_uninstall      = translate("Uninstall")
-    local t_swupdate       = translate("Software Update")
-    local t_curver         = translate("Current version")
-    local t_latestver      = translate("Latest version")
-    local t_readupd        = translate("Reading update status...")
-    local t_checkupd       = translate("Check for updates")
-    local t_applyupd       = translate("Update now")
-    local t_updnotes       = translate("Update contents")
-    local t_closenotes     = translate("Close update notes")
-    local t_cancel         = translate("Cancel")
-    local t_confirmupd     = translate("Confirm update")
-    local t_uninsttitle    = translate("Uninstall minigate")
-    local t_closeuninst    = translate("Close uninstall confirmation")
-    local t_uninstdesc     = translate("Uninstalling will stop DDNS, certificate renewal, reverse proxy and login guard, and remove the minigate program and its LuCI pages.")
-    local t_uninstwarn     = translate("Public access provided by minigate will be interrupted immediately.")
-    local t_purgelabel     = translate("Also delete configuration, certificates, ban records and logs")
-    local t_keepdetail     = translate("This data is kept by default to make reinstallation easier later.")
-    local t_purgedetail    = translate("Configuration, certificates, ban records and logs will be deleted and cannot be recovered.")
-    local t_confirmuninst  = translate("Confirm uninstall")
-    local t_purgeuninst    = translate("Purge and uninstall")
-    local t_uninststart    = translate("Starting uninstall task...")
-    local t_uninstfail     = translate("Unable to start uninstall task")
-    local t_uninstalling   = translate("Uninstalling...")
-    local t_removing       = translate("Removing minigate, you will be returned to the Services page when finished.")
-    local t_connecting     = translate("Connecting to GitHub...")
-    local t_checkfail      = translate("Update check failed, please try again later")
-    local t_autocheck      = translate("Checking for updates automatically...")
-    local t_autocheckfail  = translate("Automatic check failed, you can retry manually later")
-    local t_updateto       = translate("Update to")
-    local t_nonotes        = translate("GitHub Release did not provide notes for this update.")
-    local t_updstart       = translate("Starting update task...")
-    local t_updfail        = translate("Unable to start update task")
     return [[
 <style>
 .mg-wrap{display:flex;flex-direction:column;gap:16px;--mg-success:#2f9e44;--mg-info:#1971c2;--mg-warning:#f08c00;--mg-danger:#e03131;--mg-danger-solid:#c92a2a;--mg-muted:#6b7280;--mg-link:#15803d;--mg-accent:#7c3aed;--mg-surface:#fff;--mg-surface-muted:#f6f8fb;--mg-surface-alt:#f8fafc;--mg-surface-hover:#eef4ff;--mg-control:#fff;--mg-text:#1f2937;--mg-text-soft:#2f3a47;--mg-text-muted:#5f6b7a;--mg-border:#d7dce3;--mg-border-soft:#e6eaf0;--mg-code-bg:#e8edf6;--mg-shadow:0 10px 24px rgba(15,23,42,.08)}
-.mg-map{--mg-danger:#c92a2a;--mg-danger-hover:#fff5f5;--mg-danger-border:#f1b8b8}
-.mg-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:28px}
-.mg-page-head-copy{min-width:0;flex:1}
-.mg-page-head-copy>h2{margin-top:0}
-.mg-title-action{display:flex;flex:0 0 auto;margin-top:15px}
+.mg-wrap{--mg-danger-hover:#fff5f5;--mg-danger-border:#f1b8b8}
+.mg-notice{padding:12px 16px;border-radius:8px;border:1px solid var(--mg-border);border-left:4px solid var(--mg-warning);background:var(--mg-surface);color:var(--mg-text);font-size:13px;line-height:1.6}
+.mg-notice[hidden]{display:none}
+.mg-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mg-dot{display:inline-block;flex:0 0 auto;width:8px;height:8px;border-radius:50%;transform:translateY(-1px)}
+.mg-sub{color:var(--mg-text-muted)}
+.mg-warn-text{color:var(--mg-warning)}
+.mg-danger-text{color:var(--mg-danger)}
 .mg-uninstall-trigger{min-width:112px;min-height:38px;border:1px solid var(--mg-danger-border)!important;border-radius:6px!important;background:transparent!important;color:var(--mg-danger)!important;font-weight:600}
 .mg-uninstall-trigger:hover,.mg-uninstall-trigger:focus{background:var(--mg-danger-hover)!important}
 .mg-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -119,8 +59,8 @@ o.cfgvalue = function()
 .mg-table tr:nth-child(even) td{background:var(--mg-surface-alt)}
 .mg-table tr:hover td{background:var(--mg-surface-hover)}
 .mg-status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.mg-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#777}
-.mg-dot.on{background:var(--mg-success);box-shadow:0 0 0 3px rgba(47,158,68,.14)}
+.mg-request-result{display:flex;flex-direction:column;gap:4px}
+.mg-request-detail{font-size:11px;color:var(--mg-text-muted);line-height:1.5;white-space:normal}
 .mg-ip{display:inline-block;border-radius:6px;background:var(--mg-code-bg);color:var(--mg-text);padding:2px 7px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px}
 .mg-empty{padding:18px 16px;color:var(--mg-text-muted);font-size:12px}
 .mg-update-body{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 16px;flex-wrap:wrap}
@@ -152,13 +92,13 @@ o.cfgvalue = function()
 .mg-danger-button:hover{filter:brightness(.94)}
 .mg-danger-button:focus{outline-color:var(--mg-danger)!important}
 :root[data-darkmode="true"] .mg-wrap{--mg-success:#78c98d;--mg-info:#7db7df;--mg-warning:#d7a64a;--mg-danger:#e58a84;--mg-danger-solid:#a9504d;--mg-muted:#9aa7b3;--mg-link:#7bcf91;--mg-accent:#b69af4;--mg-surface:var(--background-color-medium,#171e26);--mg-surface-muted:var(--background-color-high,#131a22);--mg-surface-alt:var(--background-color-low,#19212a);--mg-surface-hover:#202a34;--mg-control:var(--background-color-high,#111820);--mg-text:var(--text-color-high,#d5dbe3);--mg-text-soft:var(--text-color-high,#c8d0d9);--mg-text-muted:var(--text-color-medium,#9aa7b3);--mg-border:var(--border-color-medium,rgba(148,163,184,.18));--mg-border-soft:var(--border-color-low,rgba(148,163,184,.12));--mg-code-bg:var(--background-color-low,#253142);--mg-shadow:none}
-:root[data-darkmode="true"] .mg-map{--mg-danger:#e58a84;--mg-danger-hover:rgba(229,138,132,.1);--mg-danger-border:rgba(229,138,132,.45)}
+:root[data-darkmode="true"] .mg-wrap{--mg-danger-hover:rgba(229,138,132,.1);--mg-danger-border:rgba(229,138,132,.45)}
 @media(prefers-color-scheme:dark){
 :root:not([data-darkmode]) .mg-wrap{--mg-success:#78c98d;--mg-info:#7db7df;--mg-warning:#d7a64a;--mg-danger:#e58a84;--mg-danger-solid:#a9504d;--mg-muted:#9aa7b3;--mg-link:#7bcf91;--mg-accent:#b69af4;--mg-surface:#171e26;--mg-surface-muted:#131a22;--mg-surface-alt:#19212a;--mg-surface-hover:#202a34;--mg-control:#111820;--mg-text:#d5dbe3;--mg-text-soft:#c8d0d9;--mg-text-muted:#9aa7b3;--mg-border:rgba(148,163,184,.18);--mg-border-soft:rgba(148,163,184,.12);--mg-code-bg:#253142;--mg-shadow:none}
-:root:not([data-darkmode]) .mg-map{--mg-danger:#e58a84;--mg-danger-hover:rgba(229,138,132,.1);--mg-danger-border:rgba(229,138,132,.45)}
+:root:not([data-darkmode]) .mg-wrap{--mg-danger-hover:rgba(229,138,132,.1);--mg-danger-border:rgba(229,138,132,.45)}
 }
 @media(max-width:900px){.mg-status-grid{grid-template-columns:1fr}.mg-card{min-height:auto}}
-@media(max-width:640px){.mg-page-head{flex-direction:column;gap:12px}.mg-title-action{width:100%;margin-top:0}.mg-uninstall-trigger{width:100%}.mg-modal{padding:12px}.mg-modal-dialog{max-height:88vh}.mg-modal-actions{display:grid;grid-template-columns:1fr 1fr}.mg-modal-actions button{width:100%;min-width:0}
+@media(max-width:640px){.mg-uninstall-trigger{width:100%}.mg-update-actions{width:100%}.mg-modal{padding:12px}.mg-modal-dialog{max-height:88vh}.mg-modal-actions{display:grid;grid-template-columns:1fr 1fr}.mg-modal-actions button{width:100%;min-width:0}
 .mg-table{min-width:0}.mg-table thead{display:none}
 .mg-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--mg-border-soft)}
 .mg-table tbody tr:nth-child(even){background:var(--mg-surface-alt)}
@@ -166,46 +106,44 @@ o.cfgvalue = function()
 .mg-table td:nth-child(2){order:1;justify-content:flex-start}
 .mg-table td:nth-child(1){order:2;justify-content:flex-end}
 .mg-table td:nth-child(n+3){order:3;grid-column:1/-1}
-.mg-table td:nth-child(3):before{content:"]] .. t_loc .. [["}
-.mg-table td:nth-child(4):before{content:"]] .. t_last .. [["}
-.mg-table td:nth-child(5):before{content:"]] .. t_domain .. [["}
-.mg-table td:nth-child(6):before{content:"]] .. t_count .. [["}
+.mg-table td:nth-child(3):before{content:"归属地"}
+.mg-table td:nth-child(4):before{content:"最后请求"}
+.mg-table td:nth-child(5):before{content:"域名"}
+.mg-table td:nth-child(6):before{content:"请求次数"}
 .mg-table td:before{flex:0 0 auto;color:var(--mg-text-muted)}
 }
 </style>
 
 <div class="mg-wrap">
-<div id="mg-title-action" class="mg-title-action" hidden>
-<button type="button" id="mg-uninstall-open" class="cbi-button mg-uninstall-trigger" onclick="mgOpenUninstallDialog()">]] .. t_uninstall .. [[</button>
-</div>
+<div id="mg-disabled" class="mg-notice" role="status" hidden>MiniGate 尚未启用：勾选上方「启用 MiniGate」，再点击页面底部的「保存并应用」。</div>
 <div id="mg" class="mg-status-grid">
 <div id="mg-ddns-card" class="mg-card" style="--accent:var(--mg-success)">
-<div class="mg-card-title">]] .. t_ddns .. [[</div>
+<div class="mg-card-title">动态 DNS</div>
 <div id="mg-d1" class="mg-card-state">--</div>
 <div id="mg-d2" class="mg-card-body"></div>
 </div>
 <div id="mg-cert-card" class="mg-card" style="--accent:var(--mg-info)">
-<div class="mg-card-title">]] .. t_cert .. [[</div>
+<div class="mg-card-title">SSL/TLS 证书</div>
 <div id="mg-a1" class="mg-card-state">--</div>
 <div id="mg-a2" class="mg-card-body"></div>
 </div>
 <div id="mg-proxy-card" class="mg-card" style="--accent:var(--mg-warning)">
-<div class="mg-card-title">]] .. t_proxy .. [[</div>
+<div class="mg-card-title">反向代理</div>
 <div id="mg-p1" class="mg-card-state">--</div>
 <div id="mg-p2" class="mg-card-body"></div>
 </div>
 </div>
 
 <div id="mg-update" class="mg-panel">
-<div class="mg-panel-head"><div class="mg-panel-title">]] .. t_swupdate .. [[</div></div>
+<div class="mg-panel-head"><div class="mg-panel-title">软件更新</div></div>
 <div class="mg-update-body">
 <div class="mg-update-copy">
-<div id="mg-u-version" class="mg-update-version">]] .. t_curver .. [[ --</div>
-<div id="mg-u-message" class="mg-update-message">]] .. t_readupd .. [[</div>
+<div id="mg-u-version" class="mg-update-version">当前版本 --</div>
+<div id="mg-u-message" class="mg-update-message">正在读取更新状态...</div>
 </div>
 <div class="mg-update-actions">
-<button type="button" id="mg-u-check" class="cbi-button cbi-button-reload" onclick="mgCheckUpdate()">]] .. t_checkupd .. [[</button>
-<button type="button" id="mg-u-apply" class="cbi-button cbi-button-apply" onclick="mgApplyUpdate()" style="display:none">]] .. t_applyupd .. [[</button>
+<button type="button" id="mg-u-check" class="cbi-button cbi-button-reload" onclick="mgCheckUpdate()">检查更新</button>
+<button type="button" id="mg-u-apply" class="cbi-button cbi-button-apply" onclick="mgApplyUpdate()" style="display:none">一键更新</button>
 </div>
 </div>
 <div class="mg-update-progress"><span id="mg-u-progress"></span></div>
@@ -214,49 +152,63 @@ o.cfgvalue = function()
 <div id="mg-update-modal" class="mg-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="mg-update-modal-title">
 <div class="mg-modal-dialog">
 <div class="mg-modal-head">
-<h3 id="mg-update-modal-title" class="mg-modal-title">]] .. t_updnotes .. [[</h3>
-<button type="button" class="mg-modal-close" aria-label="]] .. t_closenotes .. [[" title="]] .. t_closenotes .. [[" onclick="mgCloseUpdateDialog()">&times;</button>
+<h3 id="mg-update-modal-title" class="mg-modal-title">本次更新内容</h3>
+<button type="button" class="mg-modal-close" aria-label="关闭更新说明" title="关闭更新说明" onclick="mgCloseUpdateDialog()">&times;</button>
 </div>
-<div id="mg-update-modal-notes" class="mg-modal-notes" tabindex="0" aria-label="]] .. t_updnotes .. [["></div>
+<div id="mg-update-modal-notes" class="mg-modal-notes" tabindex="0" aria-label="本次更新内容"></div>
 <div class="mg-modal-actions">
-<button type="button" class="cbi-button" onclick="mgCloseUpdateDialog()">]] .. t_cancel .. [[</button>
-<button type="button" id="mg-update-confirm" class="cbi-button cbi-button-apply" onclick="mgStartUpdate()">]] .. t_confirmupd .. [[</button>
+<button type="button" class="cbi-button" onclick="mgCloseUpdateDialog()">取消</button>
+<button type="button" id="mg-update-confirm" class="cbi-button cbi-button-apply" onclick="mgStartUpdate()">确认更新</button>
 </div>
 </div>
 </div>
 
 <div id="mg-visitors" class="mg-panel">
 <div class="mg-panel-head">
-<div class="mg-panel-title">]] .. t_accesslog .. [[ <span id="mg-v-count" class="mg-count"></span></div>
-<label class="mg-limit-label">]] .. t_show .. [[
+<div class="mg-panel-title">访问记录 <span id="mg-v-count" class="mg-count"></span></div>
+<label class="mg-limit-label">显示
 <select id="mg-v-limit" class="mg-select">
 <option value="5" selected>5</option>
 <option value="20">20</option>
 <option value="50">50</option>
-</select></label>
+</select>条</label>
 </div>
-<div id="mg-v-list" class="mg-table-wrap"><div class="mg-empty">]] .. t_loading .. [[</div></div>
+<div class="mg-request-detail" style="padding:10px 16px">包含被拦截的请求；结果对应最后一次请求，次数为最近日志内按 IP 汇总。已转发不代表已登录。</div>
+<div id="mg-v-list" class="mg-table-wrap"><div class="mg-empty">加载中...</div></div>
+</div>
+
+<div id="mg-danger" class="mg-panel">
+<div class="mg-panel-head"><div class="mg-panel-title">危险操作</div></div>
+<div class="mg-update-body">
+<div class="mg-update-copy">
+<div class="mg-update-version">卸载 MiniGate</div>
+<div class="mg-update-message">停止所有服务并移除程序；卸载时可选择是否保留配置、证书和封禁记录。</div>
+</div>
+<div class="mg-update-actions">
+<button type="button" id="mg-uninstall-open" class="cbi-button mg-uninstall-trigger" onclick="mgOpenUninstallDialog()">卸载</button>
+</div>
+</div>
 </div>
 
 <div id="mg-uninstall-modal" class="mg-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="mg-uninstall-modal-title">
 <div class="mg-modal-dialog">
 <div class="mg-modal-head">
-<h3 id="mg-uninstall-modal-title" class="mg-modal-title">]] .. t_uninsttitle .. [[</h3>
-<button type="button" id="mg-uninstall-close" class="mg-modal-close" aria-label="]] .. t_closeuninst .. [[" title="]] .. t_closeuninst .. [[" onclick="mgCloseUninstallDialog()">&times;</button>
+<h3 id="mg-uninstall-modal-title" class="mg-modal-title">卸载 MiniGate</h3>
+<button type="button" id="mg-uninstall-close" class="mg-modal-close" aria-label="关闭卸载确认" title="关闭卸载确认" onclick="mgCloseUninstallDialog()">&times;</button>
 </div>
 <div class="mg-uninstall-body">
-<p>]] .. t_uninstdesc .. [[</p>
-<div class="mg-uninstall-warning">]] .. t_uninstwarn .. [[</div>
+<p>卸载会停止动态 DNS、证书续期、反向代理和登录防护，并移除 MiniGate 的程序及 LuCI 页面。</p>
+<div class="mg-uninstall-warning">由 MiniGate 提供的公网访问会立即中断。</div>
 <label class="mg-uninstall-choice" for="mg-uninstall-purge">
 <input type="checkbox" id="mg-uninstall-purge" onchange="mgUpdateUninstallChoice()">
-<span>]] .. t_purgelabel .. [[</span>
+<span>同时删除配置、证书、封禁记录和日志</span>
 </label>
-<p id="mg-uninstall-detail" class="mg-uninstall-detail">]] .. t_keepdetail .. [[</p>
+<p id="mg-uninstall-detail" class="mg-uninstall-detail">默认保留这些数据，方便以后重新安装。</p>
 <div id="mg-uninstall-status" class="mg-uninstall-status" role="status" aria-live="polite"></div>
 </div>
 <div class="mg-modal-actions">
-<button type="button" id="mg-uninstall-cancel" class="cbi-button" onclick="mgCloseUninstallDialog()">]] .. t_cancel .. [[</button>
-<button type="button" id="mg-uninstall-confirm" class="cbi-button mg-danger-button" onclick="mgStartUninstall()">]] .. t_confirmuninst .. [[</button>
+<button type="button" id="mg-uninstall-cancel" class="cbi-button" onclick="mgCloseUninstallDialog()">取消</button>
+<button type="button" id="mg-uninstall-confirm" class="cbi-button mg-danger-button" onclick="mgStartUninstall()">确认卸载</button>
 </div>
 </div>
 </div>
@@ -314,7 +266,7 @@ function queryGeo(ip,cb){
     }
     _geoPending[ip]=[cb];
     mgGet(']] .. gu .. [[',{ip:ip},function(x,d){
-        var loc=(d&&d.geo)?d.geo:']] .. t_unknown .. [[';
+        var loc=(d&&d.geo)?d.geo:'未知';
         var list=_geoPending[ip]||[];
         delete _geoPending[ip];
         if(d&&d.geo)_geoCache[ip]=loc;
@@ -323,7 +275,7 @@ function queryGeo(ip,cb){
 }
 
 function mgGeoHtml(loc){
-    return loc?'<span style="font-size:11px">'+escHtml(loc)+'</span>':'<span style="color:'+mgColor('muted')+'">]] .. t_querying .. [[</span>';
+    return loc?'<span style="font-size:11px">'+escHtml(loc)+'</span>':'<span style="color:'+mgColor('muted')+'">查询中...</span>';
 }
 
 function loadVisitors(force){
@@ -337,31 +289,35 @@ function loadVisitors(force){
         var ct=document.getElementById('mg-v-count');
         var visitors=mgList(d&&d.visitors);
         if(!visitors){
-            if(!el.querySelector('table'))el.innerHTML='<div class="mg-empty">]] .. t_readfail .. [[</div>';
+            if(!el.querySelector('table'))el.innerHTML='<div class="mg-empty">访问记录读取失败，稍后自动重试</div>';
             return;
         }
         var gen=++_visitorGen;
         if(visitors.length===0){
-            el.innerHTML='<div class="mg-empty">]] .. t_norecord .. [[</div>';
+            el.innerHTML='<div class="mg-empty">暂无访问记录</div>';
             ct.textContent='';
             return;
         }
-        ct.textContent='('+visitors.length+' IPs)';
+        ct.textContent='('+visitors.length+' 个IP)';
         var h='<table class="mg-table">';
-        h+='<thead><tr><th>]] .. t_status .. [[</th><th>]] .. t_ip .. [[</th><th>]] .. t_loc .. [[</th><th>]] .. t_last .. [[</th><th>]] .. t_domain .. [[</th><th>]] .. t_count .. [[</th></tr></thead><tbody>';
+        h+='<thead><tr><th>最近结果</th><th>IP 地址</th><th>归属地</th><th>最后请求</th><th>域名</th><th>请求次数</th></tr></thead><tbody>';
         for(var i=0;i<visitors.length;i++){
             var v=visitors[i];
-            var dot=v.online
-                ?'<span class="mg-dot on" title="]] .. t_online .. [["></span>'
-                :'<span class="mg-dot" title="]] .. t_offline .. [["></span>';
-            var stxt=v.online?'<span style="color:'+mgColor('success')+'">]] .. t_online .. [[</span>':'<span style="color:'+mgColor('muted')+'">]] .. t_offline .. [[</span>';
+            var outcomes={blocked:['已拦截','danger'],forwarded:['已转发','success'],responded:['已响应','info'],error:['请求失败','warning']};
+            var outcome=outcomes[v.outcome]||['结果未知','muted'];
+            var status=typeof v.status==='number'?('HTTP '+v.status):'无状态码';
+            var activity=typeof v.recent==='boolean'?(v.recent?'近5分钟有请求':'5分钟内无新请求'):'请求时间未知';
             h+='<tr>';
-            h+='<td><span class="mg-status">'+dot+stxt+'</span></td>';
+            h+='<td><div class="mg-request-result"><span class="mg-status" style="color:'+mgColor(outcome[1])+'">'+outcome[0]+'</span><span class="mg-request-detail">'+escHtml(status)+'</span></div></td>';
             h+='<td><code class="mg-ip">'+escHtml(v.ip)+'</code></td>';
             h+='<td id="geo-'+i+'">'+mgGeoHtml(_geoCache[v.ip])+'</td>';
-            h+='<td style="white-space:nowrap">'+escHtml(fmtT(v.last_time))+'</td>';
+            h+='<td style="white-space:nowrap"><div class="mg-request-result"><span>'+escHtml(fmtT(v.last_time))+'</span><span class="mg-request-detail">'+activity+'</span></div></td>';
             h+='<td>'+escHtml(v.domain)+'</td>';
-            h+='<td>'+escHtml(v.count)+'</td>';
+            h+='<td><div class="mg-request-result"><span>总计 '+escHtml(String(v.count))+'</span>';
+            if(typeof v.blocked_count==='number'&&typeof v.forwarded_count==='number'&&typeof v.other_count==='number'){
+                h+='<span class="mg-request-detail">拦截 '+escHtml(String(v.blocked_count))+' · 转发 '+escHtml(String(v.forwarded_count))+' · 其他 '+escHtml(String(v.other_count))+'</span>';
+            }
+            h+='</div></td>';
             h+='</tr>';
         }
         h+='</tbody></table>';
@@ -395,33 +351,6 @@ var _updateReloading=false;
 var _uninstallDialogOpener=null;
 var _uninstallStarting=false;
 
-function mgPreparePageHeader(){
-    var action=document.getElementById('mg-title-action');
-    var wrap=document.querySelector('.mg-wrap');
-    if(!action||!wrap)return;
-    var map=wrap;
-    while(map&&(' '+map.className+' ').indexOf(' cbi-map ')<0)map=map.parentNode;
-    if(!map)return;
-    var title=null,description=null;
-    for(var i=0;i<map.children.length;i++){
-        var child=map.children[i];
-        if(!title&&child.tagName&&child.tagName.toLowerCase()==='h2')title=child;
-        else if(title&&(' '+child.className+' ').indexOf(' cbi-map-descr ')>=0){description=child;break;}
-    }
-    if(!title)return;
-    var head=document.createElement('div');
-    var copy=document.createElement('div');
-    head.className='mg-page-head';
-    copy.className='mg-page-head-copy';
-    map.className+=' mg-map';
-    map.insertBefore(head,title);
-    head.appendChild(copy);
-    copy.appendChild(title);
-    if(description)copy.appendChild(description);
-    action.hidden=false;
-    head.appendChild(action);
-}
-
 function mgOpenUninstallDialog(){
     if(_uninstallStarting)return;
     var modal=document.getElementById('mg-uninstall-modal');
@@ -449,9 +378,9 @@ function mgCloseUninstallDialog(){
 function mgUpdateUninstallChoice(){
     var purge=document.getElementById('mg-uninstall-purge').checked;
     document.getElementById('mg-uninstall-detail').textContent=purge
-        ?']] .. t_purgedetail .. [['
-        :']] .. t_keepdetail .. [[';
-    document.getElementById('mg-uninstall-confirm').textContent=purge?']] .. t_purgeuninst .. [[':']] .. t_confirmuninst .. [[';
+        ?'配置、证书、封禁记录和日志将一并删除，无法恢复。'
+        :'默认保留这些数据，方便以后重新安装。';
+    document.getElementById('mg-uninstall-confirm').textContent=purge?'彻底卸载':'确认卸载';
 }
 
 function mgStartUninstall(){
@@ -464,7 +393,7 @@ function mgStartUninstall(){
     document.getElementById('mg-uninstall-purge').disabled=true;
     document.getElementById('mg-uninstall-cancel').disabled=true;
     document.getElementById('mg-uninstall-close').disabled=true;
-    status.textContent=']] .. t_uninststart .. [[';
+    status.textContent='正在启动卸载任务...';
     XHR.post(']] .. du .. [[',{confirm:'uninstall-minigate',purge:purge},function(x,d){
         if(!d||!d.success){
             _uninstallStarting=false;
@@ -472,11 +401,11 @@ function mgStartUninstall(){
             document.getElementById('mg-uninstall-purge').disabled=false;
             document.getElementById('mg-uninstall-cancel').disabled=false;
             document.getElementById('mg-uninstall-close').disabled=false;
-            status.textContent=(d&&d.message)||']] .. t_uninstfail .. [[';
+            status.textContent=(d&&d.message)||'无法启动卸载任务';
             return;
         }
-        confirm.textContent=']] .. t_uninstalling .. [[';
-        status.textContent=']] .. t_removing .. [[';
+        confirm.textContent='卸载中...';
+        status.textContent='正在移除 MiniGate，完成后将返回服务页面。';
         setTimeout(function(){location.href=']] .. services_url .. [[';},3000);
     });
 }
@@ -490,7 +419,7 @@ function mgRenderUpdate(d){
     var apply=document.getElementById('mg-u-apply');
     var progress=document.getElementById('mg-u-progress');
     var current=d.current||'--';
-    version.textContent=']] .. t_curver .. [[ '+current+(d.latest?' · ]] .. t_latestver .. [[ '+d.latest:'');
+    version.textContent='当前版本 '+current+(d.latest?' · 最新版本 '+d.latest:'');
     message.textContent=d.message||'--';
     message.style.color=d.success===false?mgColor('danger'):(d.status=='success'?mgColor('success'):mgColor('muted'));
     progress.style.width=Math.max(0,Math.min(100,Number(d.progress)||0))+'%';
@@ -527,20 +456,20 @@ function mgLoadUpdate(){
 function mgCheckUpdate(){
     var check=document.getElementById('mg-u-check');
     check.disabled=true;
-    document.getElementById('mg-u-message').textContent=']] .. t_connecting .. [[';
+    document.getElementById('mg-u-message').textContent='正在连接 GitHub...';
     mgGet(']] .. cu .. [[',null,function(x,d){
         check.disabled=false;
-        mgRenderUpdate(d||{success:false,message:']] .. t_checkfail .. [['});
+        mgRenderUpdate(d||{success:false,message:'检查失败，请稍后重试'});
     });
 }
 
 function mgAutoCheckUpdate(){
     var check=document.getElementById('mg-u-check');
     check.disabled=true;
-    document.getElementById('mg-u-message').textContent=']] .. t_autocheck .. [[';
+    document.getElementById('mg-u-message').textContent='正在自动检查更新...';
     mgGet(']] .. xu .. [[',null,function(x,d){
         check.disabled=false;
-        mgRenderUpdate(d||{success:false,message:']] .. t_autocheckfail .. [['});
+        mgRenderUpdate(d||{success:false,message:'自动检查失败，可稍后手动重试'});
     });
 }
 
@@ -551,8 +480,8 @@ function mgApplyUpdate(){
     var notes=document.getElementById('mg-update-modal-notes');
     _updateDialogOpener=document.getElementById('mg-u-apply');
     _confirmedUpdate=_latestUpdate;
-    title.textContent=_latestUpdate.release_title||(']] .. t_updateto .. [[ v'+(_latestUpdate.latest||''));
-    notes.textContent=_latestUpdate.release_notes||']] .. t_nonotes .. [[';
+    title.textContent=_latestUpdate.release_title||('更新到 v'+(_latestUpdate.latest||''));
+    notes.textContent=_latestUpdate.release_notes||'GitHub Release 未提供本次更新说明。';
     modal.className='mg-modal is-open';
     modal.setAttribute('aria-hidden','false');
     _bodyOverflow=document.body.style.overflow;
@@ -577,12 +506,12 @@ function mgStartUpdate(){
     var apply=document.getElementById('mg-u-apply');
     apply.disabled=true;
     document.getElementById('mg-u-check').disabled=true;
-    document.getElementById('mg-u-message').textContent=']] .. t_updstart .. [[';
+    document.getElementById('mg-u-message').textContent='正在启动更新任务...';
     XHR.post(']] .. iu .. [[',{version:confirmed.latest},function(x,d){
         _updateStarting=false;
         if(!d||!d.success){
             confirmed.success=false;
-            confirmed.message=(d&&d.message)||']] .. t_updfail .. [[';
+            confirmed.message=(d&&d.message)||'无法启动更新任务';
             mgRenderUpdate(confirmed);
             return;
         }
@@ -621,8 +550,6 @@ document.addEventListener('keydown',function(e){
     }
 });
 
-mgPreparePageHeader();
-
 var limitSel=document.getElementById('mg-v-limit');
 if(limitSel){
     limitSel.value=_visitorLimit;
@@ -640,7 +567,7 @@ function mgLoadStatus(){
         _statusLoading=false;
         if(!d){
             if(!_statusLoaded){
-                var failed='<span style="color:'+mgColor('danger')+'">]] .. t_status_fail .. [[</span>';
+                var failed='<span style="color:'+mgColor('danger')+'">读取失败</span>';
                 document.getElementById('mg-d1').innerHTML=failed;
                 document.getElementById('mg-a1').innerHTML=failed;
                 document.getElementById('mg-p1').innerHTML=failed;
@@ -652,48 +579,106 @@ function mgLoadStatus(){
     });
 }
 
-function mgRenderStatus(d){
-var d1=document.getElementById('mg-d1'),d2=document.getElementById('mg-d2');
-var card=document.getElementById('mg-ddns-card');
-if(d.ddns_list&&d.ddns_list.length>0){
-var e=d.ddns_list[0];
-var c=e.status=='ok'?mgColor('success'):(e.status=='partial'?mgColor('warning'):(e.enabled=='1'?mgColor('danger'):mgColor('muted')));
-var l=e.status=='ok'?'\u2713 ]] .. t_running .. [[':(e.status=='partial'?'\u26a0 ]] .. t_partial .. [[':(e.enabled=='1'?'\u26a0 ]] .. t_error_s .. [[':']] .. t_disabled .. [['));
-card.style.setProperty('--accent',c);
-d1.innerHTML='<span style="color:'+c+'">'+l+'</span>';
-var info=(e.domain||'')+'\n';
-if(e.last_ip)info+='A: '+e.last_ip+'\n';
-if(e.last_ip6)info+='AAAA: '+e.last_ip6+'\n';
-var sm=e.status_msg||'';
-if(sm){
-    var dupA=e.last_ip&&sm.indexOf('A:'+e.last_ip)>=0;
-    var dupAAAA=e.last_ip6&&sm.indexOf('AAAA:'+e.last_ip6)>=0;
-    var onlyIpStatus=sm.replace(/A:[^;]+;?/g,'').replace(/AAAA:[^;]+;?/g,'').replace(/\s+/g,'')=='';
-    if(!(onlyIpStatus&&(dupA||dupAAAA)))info+=sm+'\n';
+var MG_DDNS_STATE={ok:['\u2713 正常','success'],partial:['\u26a0 部分成功','warning'],error:['\u26a0 异常','danger'],stopped:['已停止','muted'],unknown:['未同步','muted'],disabled:['未启用','muted']};
+
+function mgStateHtml(label,color){
+    return '<span style="color:'+mgColor(color)+'">'+escHtml(label)+'</span>';
 }
-if(e.last_update)info+=']] .. t_updated .. [[\u200b'+e.last_update+'\n';
-if(e.next_sync)info+=']] .. t_next .. [[\u200b'+e.next_sync;
-if(d.ddns_list.length>1)info+='\n(+'+(d.ddns_list.length-1)+' more)';
-d2.innerHTML=escHtml(info).replace(/\n/g,'<br>');
-}else{d1.innerHTML='<span style="color:'+mgColor('muted')+'">]] .. t_notcfg .. [[</span>';d2.textContent='';card.style.setProperty('--accent',mgColor('muted'));}
 
-var a1=document.getElementById('mg-a1'),a2=document.getElementById('mg-a2');
-if(d.acme&&d.acme.enabled=='1'){
-a1.innerHTML=d.acme.status=='ok'?'<span style="color:'+mgColor('info')+'">\u2713 ]] .. t_valid .. [[</span>':'<span style="color:'+mgColor('danger')+'">'+escHtml(d.acme.status)+'</span>';
-a2.innerHTML=escHtml(d.acme.last_domain||'')+(d.acme.cert_expiry?'<br>]] .. t_expires .. [[\u200b'+escHtml(d.acme.cert_expiry):'');
-}else{a1.innerHTML='<span style="color:'+mgColor('muted')+'">]] .. t_disabled .. [[</span>';a2.textContent='';}
+function mgDot(color){
+    return '<span class="mg-dot" style="background:'+mgColor(color)+'"></span>';
+}
 
-var p1=document.getElementById('mg-p1'),p2=document.getElementById('mg-p2');
-p1.innerHTML=d.proxy_running?'<span style="color:'+mgColor('warning')+'">\u2713 ]] .. t_running .. [[</span>':'<span style="color:'+mgColor('muted')+'">]] .. t_stopped .. [[</span>';
-var pinfo='';
-if(d.proxy_rules&&d.proxy_rules.length>0){
-for(var i=0;i<d.proxy_rules.length;i++){
-var r=d.proxy_rules[i];
-var url=r.scheme+'://'+r.domain+(r.listen_port!='443'&&r.listen_port!='80'?':'+r.listen_port:'');
-var v6tag=r.ipv6_listen=='1'?' <span style="color:'+mgColor('info')+';font-size:10px">[IPv6]</span>':'';
-pinfo+='<div><span class="mg-link">'+escHtml(url)+'</span>'+v6tag+' \u2192 '+escHtml(r.target)+'</div>';
-}}else if(d.proxy_running){pinfo=']] .. t_nginxrun .. [[';}
-p2.innerHTML=pinfo;
+function mgRenderDdns(d){
+    var d1=document.getElementById('mg-d1'),d2=document.getElementById('mg-d2');
+    var card=document.getElementById('mg-ddns-card');
+    var list=mgList(d.ddns_list)||[];
+    if(!list.length){
+        d1.innerHTML=mgStateHtml('未配置','muted');d2.textContent='';
+        card.style.setProperty('--accent',mgColor('muted'));
+        return;
+    }
+    // 卡片颜色取所有已启用记录中最差的状态，任一记录异常都能看到
+    var overall=MG_DDNS_STATE[d.ddns_status||'disabled']||MG_DDNS_STATE.unknown;
+    card.style.setProperty('--accent',mgColor(overall[1]));
+    d1.innerHTML=mgStateHtml(overall[0],overall[1]);
+    var h='';
+    for(var i=0;i<list.length;i++){
+        var e=list[i],st=MG_DDNS_STATE[e.status]||MG_DDNS_STATE.unknown;
+        var ips=[e.last_ip?'A '+e.last_ip:'',e.last_ip6?'AAAA '+e.last_ip6:''].filter(Boolean).join(' · ');
+        h+='<div class="mg-row">'+mgDot(st[1])+'<strong>'+escHtml(e.domain||'--')+'</strong>'+(ips?'<span class="mg-sub">'+escHtml(ips)+'</span>':'')+'</div>';
+        if(e.status_msg&&(e.status=='error'||e.status=='partial'))h+='<div class="mg-'+(e.status=='error'?'danger':'warn')+'-text">'+escHtml(e.status_msg)+'</div>';
+        if(e.last_update||e.next_sync)h+='<div class="mg-sub">'+escHtml((e.last_update?'更新 '+e.last_update:'')+(e.next_sync?' · 下次 '+e.next_sync:''))+'</div>';
+    }
+    d2.innerHTML=h;
+}
+
+function mgCertLine(c){
+    var left=typeof c.days_left==='number'?c.days_left:null;
+    var color=left===null?'muted':(left<0?'danger':(left<14||c.staging?'warning':'success'));
+    var when=c.expires_date?('到期 '+c.expires_date+(left===null?'':(left<0?'（已过期）':'（剩 '+left+' 天）'))):'到期时间未知';
+    return '<div class="mg-row">'+mgDot(color)+'<strong>'+escHtml(c.domain)+'</strong><span class="mg-sub">'+escHtml(when)+'</span>'+(c.staging?'<span class="mg-warn-text">测试证书，浏览器不信任</span>':'')+'</div>';
+}
+
+function mgRenderCerts(d){
+    var a1=document.getElementById('mg-a1'),a2=document.getElementById('mg-a2');
+    var card=document.getElementById('mg-cert-card');
+    var certs=mgList(d.certs)||[];
+    var acme=d.acme||{};
+    var label,color;
+    if(certs.length){
+        var expired=false,soon=false,staging=false;
+        for(var i=0;i<certs.length;i++){
+            var left=certs[i].days_left;
+            if(typeof left==='number'&&left<0)expired=true;
+            else if(typeof left==='number'&&left<14)soon=true;
+            if(certs[i].staging)staging=true;
+        }
+        if(expired){label='\u26a0 有证书已过期';color='danger';}
+        else if(soon){label='\u26a0 即将到期';color='warning';}
+        else if(staging){label='\u26a0 测试证书';color='warning';}
+        else{label='\u2713 有效';color='success';}
+    }else if(acme.enabled=='1'){label='暂无证书';color='muted';}
+    else{label='未启用';color='muted';}
+    card.style.setProperty('--accent',mgColor(color));
+    a1.innerHTML=mgStateHtml(label,color);
+    var h='';
+    for(var j=0;j<certs.length;j++)h+=mgCertLine(certs[j]);
+    if(acme.result=='error'||acme.result=='partial')h+='<div class="mg-'+(acme.result=='error'?'danger':'warn')+'-text">最近一次签发：'+escHtml(acme.message)+'</div>';
+    a2.innerHTML=h;
+}
+
+function mgRenderProxy(d){
+    var p1=document.getElementById('mg-p1'),p2=document.getElementById('mg-p2');
+    var card=document.getElementById('mg-proxy-card');
+    var warnings=mgList(d.proxy_warnings)||[];
+    var label,color;
+    if(!d.proxy_running){label='已停止';color='muted';}
+    else if(d.proxy_check=='error'){label='\u26a0 运行中，最近一次配置未生效';color='danger';}
+    else if(warnings.length){label='\u26a0 运行中，有规则未生效';color='warning';}
+    else{label='\u2713 运行中';color='success';}
+    card.style.setProperty('--accent',mgColor(color));
+    p1.innerHTML=mgStateHtml(label,color);
+    var h='';
+    var rules=mgList(d.proxy_rules)||[];
+    for(var i=0;i<rules.length;i++){
+        var r=rules[i];
+        var url=r.scheme+'://'+r.domain+(r.listen_port!='443'&&r.listen_port!='80'?':'+r.listen_port:'');
+        var v6tag=r.ipv6_listen=='1'?' <span class="mg-sub" style="font-size:10px">[IPv6]</span>':'';
+        h+='<div><a class="mg-link" href="'+escHtml(url)+'" target="_blank" rel="noopener noreferrer">'+escHtml(url)+'</a>'+v6tag+' \u2192 '+escHtml(r.target)+'</div>';
+    }
+    if(!rules.length&&d.proxy_running)h='Nginx 运行中，暂无代理规则';
+    if(d.proxy_check=='error'&&d.proxy_message)h+='<div class="mg-danger-text">'+escHtml(d.proxy_message)+'</div>';
+    for(var k=0;k<warnings.length;k++)h+='<div class="mg-warn-text">'+escHtml(warnings[k])+'</div>';
+    p2.innerHTML=h;
+}
+
+function mgRenderStatus(d){
+    var notice=document.getElementById('mg-disabled');
+    if(notice)notice.hidden=(d.enabled=='1');
+    mgRenderDdns(d);
+    mgRenderCerts(d);
+    mgRenderProxy(d);
 }
 
 // 页面在后台时暂停轮询，切回前台立即刷新
@@ -709,16 +694,5 @@ document.addEventListener('visibilitychange',function(){
 mgAutoCheckUpdate();
 </script>
 ]] end
-
-s = m:section(NamedSection, "global", "global", translate("Global Settings"))
-s.anonymous = true
-o = s:option(Flag, "enabled", translate("Enable MiniGate"))
-o.description = translate("Master switch. Disabling stops DDNS cron, ACME renewal and reverse proxy. Takes effect immediately after save.")
-o.rmempty = false
-
-o = s:option(Flag, "ipv6_listen", translate("Reverse proxy listen on IPv6"))
-o.description = translate("When enabled, Nginx reverse proxy also listens on IPv6 (listen [::]:port).")
-o.rmempty = false
-o.default = "0"
 
 return m
