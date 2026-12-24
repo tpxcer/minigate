@@ -1,32 +1,33 @@
-# MiniGate - OpenWrt 轻量网关管理
+# MiniGate · OpenWrt 轻量网关管理
 
-一个类似 Lucky 的轻量级 OpenWrt 应用，提供四大核心功能：DDNS、SSL 证书、反向代理、登录防护。
+MiniGate 是一款适用于 **OpenWrt 和 ImmortalWrt 的 LuCI 插件**。你可以为 NAS、家庭相册或自建网站配置域名和 HTTPS，按地区限制公网访问，并在总览中查看哪些请求被拦截、哪些已转发。界面支持简体中文和英文。
 
-当前版本：**v2026.12.24**。界面名称为 **MiniGate**，仓库名及 OpenWrt 内部包名均为 **`minigate`**。
+**[下载 v2026.12.24](https://github.com/tpxcer/minigate/releases/latest)** · [安装方法](#安装方法) · [配置指南](#使用指南) · [升级方法](#升级方法) · [更新日志](#更新日志)
 
-> OpenWrt 用户请从 [Releases](https://github.com/tpxcer/minigate/releases/latest) 下载 `minigate_2026.12.24_all.ipk`。不要把 GitHub 自动生成的 `Source code (zip)` / `Source code (tar.gz)` 当安装包上传到 LuCI。
+## 在家和外出时用同一个域名访问 NAS
 
-## 项目定位
+假设家里的 NAS 网页地址是 `192.168.1.20:5000`。配置好反向代理后，手机连接家里 Wi-Fi 或切换到移动网络，都可以打开 `https://nas.example.com`。
 
-MiniGate 面向需要自托管轻量网关能力的 OpenWrt / ImmortalWrt 用户，目标是在 LuCI 中集中完成域名解析、证书签发、反向代理和登录防护配置，减少在路由器上手动维护多组脚本、Nginx 配置和防火墙规则的成本。
+| 场景 | MiniGate 怎么处理 |
+| --- | --- |
+| 宽带重新拨号，公网 IP 变了 | Cloudflare DDNS 根据设置自动更新 IPv4、IPv6 或双栈记录。 |
+| 在外面访问 NAS | 通过 Let's Encrypt 签发和续期证书，由 Nginx 将 HTTPS 请求转发到 NAS。公网地址和监听端口需能从外网访问。 |
+| 回到家里，想走内网 | 开启[局域网直连解析](#局域网直连解析)，使用路由器 DNS 的设备会把域名解析到路由器的局域网地址，避免绕行公网。 |
+| 只允许指定地区从公网访问 | 在[公网访问范围](#设置公网访问范围)中勾选一个或多个省级地区。MiniGate 用离线地址库检查来源，转发前断开其他地区和归属地未知的公网请求。 |
+| 有人反复尝试登录路由器 | 单独开启「登录防护」后，SSH 或 LuCI 登录失败次数达到设定阈值时，MiniGate 会临时封禁来源 IP。 |
 
-项目重点关注以下场景：
+地区限制默认关闭。启用后只作用于 MiniGate 反向代理的站点，局域网仍可访问。直接连接 SSH 等其他服务不受此设置控制。
 
-- 家庭或小型办公网络中的自托管服务入口管理
-- IPv4 / IPv6 双栈 DDNS 与反向代理配置
-- Cloudflare DNS-01 自动签发和续期证书
-- 直接 IP 访问、未知 Host、暴力登录尝试等常见暴露面防护
-- OpenWrt / ImmortalWrt opkg、apk、源码安装和 SDK 编译兼容
+> **只允许四川访问，为什么还有外省 IP？** 「总览 → 访问记录」也保留被拒绝的请求。每个 IP 都会显示最近一次请求的结果，以及拦截和转发次数。「已拦截」表示请求没有到达后端。要确认「已转发」的请求是否登录成功，请查看后端服务的登录日志。
 
-## 维护状态
+## 选择安装方式
 
-- 维护者：[@tpxcer](https://github.com/tpxcer)
-- 当前维护分支：`main`
-- 发布方式：GitHub Releases 提供源码包和 OpenWrt/ImmortalWrt 兼容安装包
-- 版本规则：按北京时间（Asia/Shanghai）发布日期使用 `年.月.日`；同日首版无后缀，后续版本依次追加 `-1`、`-2`，例如 `2026.9.14`、`2026.9.14-1`。标签加 `v` 前缀。
-- 安全策略：见 [SECURITY.md](SECURITY.md)
-- 贡献说明：见 [CONTRIBUTING.md](CONTRIBUTING.md)
-- 许可证：MIT License
+- **使用 opkg 的系统**可以从 [Releases](https://github.com/tpxcer/minigate/releases/latest) 下载 `minigate_2026.12.24_all.ipk`，在 LuCI 的「系统 → 软件包」上传安装。GitHub 自动生成的 `Source code` 压缩包不能作为 IPK 上传。
+- **使用 apk 的系统**推荐通过 [SSH 一键安装](#方法-2ssh-一键安装推荐opkg--apk)源码。若希望由包管理器管理，请用[匹配固件的 SDK 编译 APK](#方法-4openwrt-sdk-编译适用所有版本含-apk)。
+
+安装后进入 **LuCI → 服务 → MiniGate → 总览**，勾选「启用 MiniGate」并保存应用。先在「动态 DNS」添加域名，再配置证书和反向代理。
+
+**v2026.12.24** 已内置简体中文翻译，并修复了部分固件重启后因 `/var/lib/nginx` 缺失导致反向代理启动失败的问题。[查看本版说明](releases/v2026.12.24.md)
 
 ## 功能特性
 
@@ -66,7 +67,7 @@ MiniGate 面向需要自托管轻量网关能力的 OpenWrt / ImmortalWrt 用户
 - Nginx 由 procd 管理，异常退出后自动拉起
 - **直接 IP 访问拒绝**：只允许域名访问，扫描器直接断开
 - **未知 Host 拒绝**：同一监听端口下，未配置的域名/前缀不会落到第一个反代站点
-- **局域网直连解析**（可选）：内网设备把代理域名直接解析到本机 LAN 地址，公网 IP 变化、上游 DNS 缓存过期或主路由不支持回流时，内网访问不受影响，流量也不进入代理
+- 开启**局域网直连解析**后，使用本机 dnsmasq 的设备可通过 LAN 地址访问反代站点，无需主路由支持 NAT 回流
 - **公网访问范围**（可选）：选择允许访问的省级地区，IPv4/IPv6 在首次转发前检查，未命中白名单直接断开；局域网私有地址继续可用
 
 ### 🛡 登录防护 (Login Guard)
@@ -77,15 +78,15 @@ MiniGate 面向需要自托管轻量网关能力的 OpenWrt / ImmortalWrt 用户
 - **滑动时间窗口**：超过窗口未再失败则计数自动清零
 - 持久化存储 `/etc/minigate/login-guard/bans.txt`，重启/固件升级后已生效封禁自动恢复
 - LuCI 页面实时显示封禁列表、剩余时间、归属地（结合归属地查询 API）
-- 失败计数列表默认显示 5 条，支持切换 5 / 20 / 30 条，并复用访客追踪归属地查询；显示最近访问时间并按最新时间排序
+- 失败计数列表默认显示 5 条，可切换为 20 或 30 条，按最近访问时间排序。归属地查询与访问记录共用，单个 IP 查询失败时显示「未知」，其余地址继续查询
 - 封禁列表和失败计数列表显示**访问类型**：SSH、LuCI（含经反代登录）或手动封禁；升级前的旧记录显示「未记录」
 - 支持网页**一键解封**、**手动封禁**、**清空全部**（清空按钮在列表底部，避免误点）
 - 封禁集合与拦截规则随包放在 `/usr/share/nftables.d`，防火墙每次重载自动加载；重载清空的封禁 30 秒内从持久化文件恢复
 - 由 procd 管理，异常退出后自动拉起；停止时结束所有子进程
 
-### 👁 访客追踪
+### 👁 访问记录
 - 总览页面显示来源 IP、归属地、最近请求结果、HTTP 状态及转发/拦截次数；被拒绝的扫描也保留在记录中
-- 「近5分钟有请求」仅表示近期出现请求，不代表访客在线；已转发也不代表已登录。旧日志缺少上游响应信息时，只能标记为已响应、请求失败或结果未知，不推断为准入放行
+- 「近 5 分钟有请求」仅表示近期出现过请求。旧日志缺少上游响应信息时，只能标记为已响应、请求失败或结果未知，无法据此判断是否转发
 - IP 归属地优先查随包的离线省级地址库，命中时不把访客 IP 发给外部服务；境外地址再用 HTTPS 接口（ip9.com.cn → pconline）查询，缓存最多保留 500 条
 
 ### 软件更新
@@ -302,7 +303,7 @@ opkg remove minigate 2>/dev/null || apk del minigate 2>/dev/null
 3. 如需 IPv6 反代监听，在「反向代理 → 高级设置」开启「监听 IPv6」
 
 ### 第二步：配置 DDNS
-1. 切换到 **DDNS** 标签页
+1. 切换到 **动态 DNS** 标签页
 2. 启用 DDNS，填入 Cloudflare Zone ID 和 API Token
 3. 设置域名，选择协议版本（IPv4 / IPv6 / 双栈）
 4. 软路由在上级路由后面时，「IP 来源」选「从外部URL获取」
@@ -368,8 +369,8 @@ python3 scripts/build-geo-data.py /path/to/ip2region/data
 ### 域名访问限制
 安装后，反向代理自动拒绝直接使用 IP 地址访问的请求（返回 444 断开连接）。同时，每个监听端口都会生成 `default_server` 兜底规则，未配置的 Host / 子域名前缀不会落到同端口第一个反代站点。只有通过正确域名访问才能到达后端服务，这可以有效防止网络扫描器探测和域名串站。
 
-### 访客追踪
-总览页面实时显示所有通过反向代理访问的 IP 地址、归属地和最近请求结果，帮助你发现异常访问。
+### 访问记录
+总览按来源 IP 汇总最近的请求，包含被拦截的记录。查看归属地、最近结果和 HTTP 状态码，可以区分入口拦截、后端响应和请求失败。
 
 ---
 
@@ -386,7 +387,7 @@ minigate/
 ├── luasrc/
 │   ├── controller/minigate.lua        # LuCI 路由控制器
 │   ├── model/cbi/minigate/
-│   │   ├── general.lua                # 总览（含访客追踪）
+│   │   ├── general.lua                # 总览（含访问记录）
 │   │   ├── ddns.lua                   # DDNS（IPv4/IPv6）
 │   │   ├── acme.lua                   # ACME 证书
 │   │   ├── proxy.lua                  # 反向代理
@@ -423,6 +424,12 @@ minigate/
 - `jsonfilter` - JSON 解析
 - `coreutils-stat` - 登录防护读取计数文件更新时间
 - `nftables` - 登录防护用（OpenWrt 22.03+ / ImmortalWrt 默认已装）
+
+## 维护状态
+
+项目由 [@tpxcer](https://github.com/tpxcer) 维护，主分支为 `main`，软件包名为 `minigate`。[正式版](https://github.com/tpxcer/minigate/releases) 按北京时间的发布日期命名，同日后续版本依次追加 `-1`、`-2` 等序号。
+
+[贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [MIT 许可证](LICENSE)
 
 ## 更新日志
 
