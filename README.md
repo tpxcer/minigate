@@ -2,7 +2,7 @@
 
 MiniGate 是一款适用于 **OpenWrt 和 ImmortalWrt 的 LuCI 插件**。你可以为 NAS、家庭相册或自建网站配置域名和 HTTPS，按地区限制公网访问，并在总览中查看哪些请求被拦截、哪些已转发。界面支持简体中文和英文。
 
-**[下载 v2026.12.24](https://github.com/tpxcer/minigate/releases/latest)** · [安装方法](#安装方法) · [配置指南](#使用指南) · [升级方法](#升级方法) · [更新日志](#更新日志)
+**[下载 v2026.12.24](https://github.com/tpxcer/MiniGate/releases/latest)** · [安装方法](#安装方法) · [配置指南](#使用指南) · [升级方法](#升级方法) · [更新日志](#更新日志)
 
 ## 在家和外出时用同一个域名访问 NAS
 
@@ -18,11 +18,11 @@ MiniGate 是一款适用于 **OpenWrt 和 ImmortalWrt 的 LuCI 插件**。你可
 
 地区限制默认关闭。启用后只作用于 MiniGate 反向代理的站点，局域网仍可访问。直接连接 SSH 等其他服务不受此设置控制。
 
-> **只允许四川访问，为什么还有外省 IP？** 「总览 → 访问记录」也保留被拒绝的请求。每个 IP 都会显示最近一次请求的结果，以及拦截和转发次数。「已拦截」表示请求没有到达后端。要确认「已转发」的请求是否登录成功，请查看后端服务的登录日志。
+> **限制访问地区后，为什么仍能看到其他地区的 IP？** 「总览 → 访问记录」也会保留被拒绝的请求。查看每个 IP 最近一次请求的结果和拦截、转发次数即可区分。「已拦截」表示请求没有到达后端。要确认「已转发」的请求是否登录成功，请查看后端服务的登录日志。
 
 ## 选择安装方式
 
-- **使用 opkg 的系统**可以从 [Releases](https://github.com/tpxcer/minigate/releases/latest) 下载 `minigate_2026.12.24_all.ipk`，在 LuCI 的「系统 → 软件包」上传安装。GitHub 自动生成的 `Source code` 压缩包不能作为 IPK 上传。
+- **使用 opkg 的系统**可以从 [Releases](https://github.com/tpxcer/MiniGate/releases/latest) 下载 `minigate_2026.12.24_all.ipk`，在 LuCI 的「系统 → 软件包」上传安装。GitHub 自动生成的 `Source code` 压缩包不能作为 IPK 上传。
 - **使用 apk 的系统**推荐通过 [SSH 一键安装](#方法-2ssh-一键安装推荐opkg--apk)源码。若希望由包管理器管理，请用[匹配固件的 SDK 编译 APK](#方法-4openwrt-sdk-编译适用所有版本含-apk)。
 
 安装后进入 **LuCI → 服务 → MiniGate → 总览**，勾选「启用 MiniGate」并保存应用。先在「动态 DNS」添加域名，再配置证书和反向代理。
@@ -87,7 +87,7 @@ MiniGate 是一款适用于 **OpenWrt 和 ImmortalWrt 的 LuCI 插件**。你可
 ### 👁 访问记录
 - 总览页面显示来源 IP、归属地、最近请求结果、HTTP 状态及转发/拦截次数；被拒绝的扫描也保留在记录中
 - 「近 5 分钟有请求」仅表示近期出现过请求。旧日志缺少上游响应信息时，只能标记为已响应、请求失败或结果未知，无法据此判断是否转发
-- IP 归属地优先查随包的离线省级地址库，命中时不把访客 IP 发给外部服务；境外地址再用 HTTPS 接口（ip9.com.cn → pconline）查询，缓存最多保留 500 条
+- IP 归属地优先查随包的离线省级地址库，命中时不把访客 IP 发给外部服务；未命中时再用 HTTPS 接口（ip9.com.cn → pconline）查询，缓存最多保留 500 条
 
 ### 软件更新
 - 登录 LuCI 后打开 **服务 → MiniGate → 总览**，自动检查 GitHub 最新正式版；不会自动下载或安装
@@ -102,7 +102,7 @@ MiniGate 是一款适用于 **OpenWrt 和 ImmortalWrt 的 LuCI 插件**。你可
 
 ### 方法 1：IPK 安装（推荐，OpenWrt / ImmortalWrt opkg 版本）
 
-从 [Releases](https://github.com/tpxcer/minigate/releases/latest) 下载：
+从 [Releases](https://github.com/tpxcer/MiniGate/releases/latest) 下载：
 
 `minigate_2026.12.24_all.ipk`
 
@@ -115,7 +115,7 @@ MiniGate 是一款适用于 **OpenWrt 和 ImmortalWrt 的 LuCI 插件**。你可
 
 ```bash
 cd /tmp
-wget -O minigate_2026.12.24_all.ipk https://github.com/tpxcer/minigate/releases/download/v2026.12.24/minigate_2026.12.24_all.ipk
+wget -O minigate_2026.12.24_all.ipk https://github.com/tpxcer/MiniGate/releases/download/v2026.12.24/minigate_2026.12.24_all.ipk
 opkg update
 opkg install /tmp/minigate_2026.12.24_all.ipk
 rm -f /tmp/luci-indexcache /tmp/luci-modulecache 2>/dev/null
@@ -148,7 +148,7 @@ dist/minigate_2026.12.24_all.ipk
 **已经通过 SSH 登录软路由后，执行：**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/tpxcer/minigate/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tpxcer/MiniGate/main/scripts/install.sh | sh
 ```
 
 这条短命令会自动获取 GitHub 最新正式版。远程脚本内部仍会创建随机临时目录，在写入系统前检查 OpenWrt 环境、下载前后核对 Release、校验源码包 SHA-256、检查压缩包路径和版本信息，然后调用正式安装器并刷新 LuCI。
@@ -156,7 +156,7 @@ curl -fsSL https://raw.githubusercontent.com/tpxcer/minigate/main/scripts/instal
 如果系统只有 `wget`，可以执行：
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/tpxcer/minigate/main/scripts/install.sh | sh
+wget -qO- https://raw.githubusercontent.com/tpxcer/MiniGate/main/scripts/install.sh | sh
 ```
 
 ### 方法 3：固定版本命令安装
@@ -164,10 +164,10 @@ wget -qO- https://raw.githubusercontent.com/tpxcer/minigate/main/scripts/install
 需要指定并核对具体版本时，执行：
 
 ```bash
-d="$(mktemp -d /tmp/minigate.XXXXXX)" && cd "$d" && wget -q https://github.com/tpxcer/minigate/releases/download/v2026.12.24/minigate-v2026.12.24-src.tar.gz && wget -q https://github.com/tpxcer/minigate/releases/download/v2026.12.24/SHA256SUMS && grep 'minigate-v2026.12.24-src.tar.gz$' SHA256SUMS | sha256sum -c - && tar xzf minigate-v2026.12.24-src.tar.gz && sh install.sh && /etc/init.d/uhttpd restart && /etc/init.d/minigate restart
+d="$(mktemp -d /tmp/minigate.XXXXXX)" && cd "$d" && wget -q https://github.com/tpxcer/MiniGate/releases/download/v2026.12.24/minigate-v2026.12.24-src.tar.gz && wget -q https://github.com/tpxcer/MiniGate/releases/download/v2026.12.24/SHA256SUMS && grep 'minigate-v2026.12.24-src.tar.gz$' SHA256SUMS | sha256sum -c - && tar xzf minigate-v2026.12.24-src.tar.gz && sh install.sh && /etc/init.d/uhttpd restart && /etc/init.d/minigate restart
 ```
 
-其中 `minigate.XXXXXX` 是临时目录模板，系统会自动把六个 `X` 替换为随机字符，避免与已有目录重名。该命令会校验源码包的 SHA-256、保留现有 minigate 配置并重启 LuCI 与 minigate 服务。
+其中 `minigate.XXXXXX` 是临时目录模板，系统会自动把六个 `X` 替换为随机字符，避免与已有目录重名。该命令会校验源码包的 SHA-256、保留现有 MiniGate 配置并重启 LuCI 与 MiniGate 服务。
 
 源码安装直接写入程序文件，不向 opkg/apk 注册软件包；希望软件包列表中显示 `minigate`，请使用 IPK 或匹配 SDK 编译的 APK。旧名包用户先阅读下方「旧包名迁移」。
 
@@ -179,8 +179,8 @@ ssh root@192.168.1.1
 
 # 2. 在路由器上直接下载 Release 源码包
 cd /tmp
-wget -O minigate-src.tar.gz https://github.com/tpxcer/minigate/releases/download/v2026.12.24/minigate-v2026.12.24-src.tar.gz
-wget -O minigate-SHA256SUMS https://github.com/tpxcer/minigate/releases/download/v2026.12.24/SHA256SUMS
+wget -O minigate-src.tar.gz https://github.com/tpxcer/MiniGate/releases/download/v2026.12.24/minigate-v2026.12.24-src.tar.gz
+wget -O minigate-SHA256SUMS https://github.com/tpxcer/MiniGate/releases/download/v2026.12.24/SHA256SUMS
 awk '$2 == "minigate-v2026.12.24-src.tar.gz" {print $1 "  minigate-src.tar.gz"}' minigate-SHA256SUMS | sha256sum -c - || exit 1
 
 # 3. 解压到独立目录并安装
@@ -201,7 +201,8 @@ sh install.sh
 
 ```bash
 # 将源码放入 SDK 的 package 目录
-cp -r minigate ~/openwrt/package/
+mkdir -p ~/openwrt/package/minigate
+cp -r MiniGate/. ~/openwrt/package/minigate/
 
 # 编译
 cd ~/openwrt
@@ -225,7 +226,7 @@ SDK 构建使用 LuCI 的 `luci.mk`，请先准备好 LuCI feed。需要简体�
 3. 阅读后点击「确认更新」才开始；取消或关闭弹窗不会安装
 4. 页面显示下载、SHA-256 校验、备份、安装和服务验证进度，成功后刷新
 
-更新器只接受 `tpxcer/minigate` 的固定 Release 资产，不接受自定义下载地址。自动检查只在打开 minigate 总览时触发，不会修改全局 LuCI 登录流程。确认后若最新版本已经变化，会停止并要求重新查看更新内容。更新前会备份程序和 `/etc/config/minigate`；安装或服务验证失败时尝试恢复原版本，失败详情见 `/var/log/minigate-update.log`。
+更新器只接受 `tpxcer/MiniGate` 的固定 Release 资产，不接受自定义下载地址。自动检查只在打开 MiniGate 总览时触发，不会修改全局 LuCI 登录流程。确认后若最新版本已经变化，会停止并要求重新查看更新内容。更新前会备份程序和 `/etc/config/minigate`；安装或服务验证失败时尝试恢复原版本，失败详情见 `/var/log/minigate-update.log`。
 
 `v1.3.11` 已有一键更新，但需先升级本版才具备自动检查和说明弹窗。本版保留旧名源码附件用于兼容它；旧版不能识别 `2026.9.14-1` 这样的后缀版本，应先升级 `v2026.9.14` 或使用本文命令手动安装。更早版本需手动安装。
 
@@ -245,7 +246,7 @@ rm -f /tmp/luci-indexcache /tmp/luci-modulecache 2>/dev/null
 
 ### 旧包名迁移
 
-如果 `opkg list-installed` 或 `apk info` 中仍有 `luci-app-minigate`，它是旧版内部包名，不等于新包 `minigate`。先备份 `/etc/config/minigate` 和 `/etc/minigate/`，并提前下载新安装包和旧版本回退包，再移除旧名包并安装新包。请在 LAN 或 SSH 连接下操作，迁移会短暂中断由 minigate 提供的反向代理。
+如果 `opkg list-installed` 或 `apk info` 中仍有 `luci-app-minigate`，它是旧版内部包名，不等于新包 `minigate`。先备份 `/etc/config/minigate` 和 `/etc/minigate/`，并提前下载新安装包和旧版本回退包，再移除旧名包并安装新包。请在 LAN 或 SSH 连接下操作，迁移会短暂中断由 MiniGate 提供的反向代理。
 
 新 IPK 声明旧包的兼容/替换关系，但不同固件的自动替换行为仍需实机验证；不要使用 `--force-overwrite` 混装，不要在新文件写入后再卸载旧名包，以免旧包把同路径的新文件一并删除。源码安装的用户若没有旧包数据库记录，无需迁移。
 
@@ -262,11 +263,11 @@ rm -f /tmp/luci-indexcache /tmp/luci-modulecache 2>/dev/null
 3. 只有确认不再使用时，才勾选「同时删除配置、证书、封禁记录和日志」
 4. 点击「确认卸载」后，页面会返回 LuCI 服务列表
 
-卸载会立即停止 minigate 的 DDNS、证书续期、反向代理和登录防护。请从 LAN 或 SSH 登录 LuCI 后操作，避免通过 minigate 自身的公网反向代理入口执行。
+卸载会立即停止 MiniGate 的 DDNS、证书续期、反向代理和登录防护。请从 LAN 或 SSH 登录 LuCI 后操作，避免通过 MiniGate 自身的公网反向代理入口执行。
 
 ### 方式 2：命令行保留配置卸载
 
-适合以后还可能重装 minigate 的情况。此方式会删除 LuCI 页面、脚本和服务文件，但保留 `/etc/config/minigate` 以及 `/etc/minigate/` 下的证书、封禁记录等数据。
+适合以后还可能重装 MiniGate 的情况。此方式会删除 LuCI 页面、脚本和服务文件，但保留 `/etc/config/minigate` 以及 `/etc/minigate/` 下的证书、封禁记录等数据。
 
 ```sh
 /bin/sh /usr/lib/minigate/uninstall.sh 0
@@ -287,7 +288,7 @@ opkg remove minigate 2>/dev/null || apk del minigate 2>/dev/null
 
 ### 方式 3：命令行彻底卸载
 
-确认不再使用 minigate 时再执行。此方式会删除配置、证书记录、登录防护封禁记录和日志。
+确认不再使用 MiniGate 时再执行。此方式会删除配置、证书记录、登录防护封禁记录和日志。
 
 ```sh
 /bin/sh /usr/lib/minigate/uninstall.sh 1
@@ -326,7 +327,7 @@ opkg remove minigate 2>/dev/null || apk del minigate 2>/dev/null
 ### 局域网直连解析
 宽带重新拨号后，DDNS 会很快更新公网记录，但主路由或运营商 DNS 可能在一段时间内继续返回旧 IP（部分运营商 DNS 不遵守 TTL），内网访问因此时好时坏；主路由不支持 NAT 回流时也无法从内网访问。
 
-开启后，minigate 在每次启动和重载时把已生成站点的具体域名写入 `/tmp/hosts/minigate`，并通知 dnsmasq 重新加载（不重启任何服务，内容未变时不重载）：
+开启后，MiniGate 在每次启动和重载时把已生成站点的具体域名写入 `/tmp/hosts/minigate`，并通知 dnsmasq 重新加载（不重启任何服务，内容未变时不重载）：
 
 ```
 192.168.1.1 app.example.com
@@ -335,12 +336,12 @@ opkg remove minigate 2>/dev/null || apk del minigate 2>/dev/null
 - 解析地址默认取 LAN 口 IPv4，也可以手动指定
 - 只覆盖使用本机 dnsmasq 的设备；浏览器自行开启的安全 DNS（DoH）不受影响
 - 内网访问使用与公网相同的端口，因此要求公网端口映射没有改端口号（例如外网 443 映射到内网 2000 时不适用）
-- 关闭开关或停止 minigate 时会移除该文件；也可以手动执行 `/usr/lib/minigate/proxy.sh lan-dns` 重新同步
+- 关闭开关或停止 MiniGate 时会移除该文件；也可以手动执行 `/usr/lib/minigate/proxy.sh lan-dns` 重新同步
 
 ### 设置公网访问范围
-在 **反向代理 → 高级设置：公网访问范围** 中启用「限制公网访问地区」，再勾选允许的省级地区（支持多个）。例如仅保留「四川省」，保存应用后，只允许地址库判定为四川的公网 IP 访问。默认关闭，升级不会自动收紧现有访问范围。
+在 **反向代理 → 高级设置：公网访问范围** 中启用「限制公网访问地区」，勾选一个或多个允许访问的地区，点击「保存并应用」。启用后，只允许离线地址库判定为所选地区的公网 IP 访问。此功能默认关闭，升级不会自动收紧现有访问范围。
 
-- 所有普通域名、子域名、HTTP 跳转及 WebSocket 均在转发前检查；其他地区、境外及归属地未知来源返回 Nginx `444`（直接断开，无响应正文）
+- 所有普通域名、子域名、HTTP 跳转及 WebSocket 均在转发前检查；未选地区及归属地未知的公网来源返回 Nginx `444`（直接断开，无响应正文）
 - IPv4、IPv6 使用同一策略；RFC1918 私有 IPv4、回环、IPv6 ULA 和链路本地地址继续放行；LAN 接口已分配的全球 IPv6 子网也自动豁免。使用「局域网直连解析」可通过 LAN IPv4 访问
 - 不修改防火墙，不限制 SSH、RustDesk 等其他服务；旧版的地区日志扫描封禁已移除，升级时会把旧配置迁移到这里；登录防护独立生效
 - 使用实际连接来源（同端口分流时为本机 stream 提供的 PROXY protocol），不信任访客提交的 `X-Forwarded-For` / `X-Real-IP`；若前面还有 CDN 或隐藏来源的代理，看到的是该代理的出口 IP
@@ -377,7 +378,7 @@ python3 scripts/build-geo-data.py /path/to/ip2region/data
 ## 文件结构
 
 ```
-minigate/
+MiniGate/
 ├── CONTRIBUTING.md                    # 贡献说明
 ├── LICENSE                            # MIT 许可证
 ├── Makefile                           # OpenWrt 编译配置
@@ -427,7 +428,7 @@ minigate/
 
 ## 维护状态
 
-项目由 [@tpxcer](https://github.com/tpxcer) 维护，主分支为 `main`，软件包名为 `minigate`。[正式版](https://github.com/tpxcer/minigate/releases) 按北京时间的发布日期命名，同日后续版本依次追加 `-1`、`-2` 等序号。
+MiniGate 由 [@tpxcer](https://github.com/tpxcer) 维护，主分支为 `main`。为兼容已有安装，OpenWrt 软件包名、服务名和配置路径仍使用小写 `minigate`。[正式版](https://github.com/tpxcer/MiniGate/releases) 按 UTC+8 的发布日期命名，同日后续版本依次追加 `-1`、`-2` 等序号。
 
 [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [MIT 许可证](LICENSE)
 
@@ -437,7 +438,7 @@ minigate/
 - 修复部分 OpenWrt 固件重启后因 `/var/lib/nginx` 消失导致反向代理无法启动的问题
 - MiniGate 管理页面跟随 LuCI 的语言设置显示简体中文或英文。IPK、源码安装和网页升级均包含简体中文翻译
 - 登录防护页查询不到某个 IP 的归属地时显示「未知」，并继续查询后续地址
-- 感谢 [@ntbowen](https://github.com/ntbowen) 在 [PR #5](https://github.com/tpxcer/minigate/pull/5) 中贡献 LuCI 国际化和打包改进
+- 感谢 [@ntbowen](https://github.com/ntbowen) 在 [PR #5](https://github.com/tpxcer/MiniGate/pull/5) 中贡献 LuCI 国际化和打包改进
 
 ### v2026.10.29
 - 登录防护的「已封禁 IP 列表」和「失败计数中」新增「访问类型」列，区分 SSH、LuCI（直接登录或经反代登录）和手动封禁；升级前已有的封禁没有类型，显示「未记录」
@@ -447,7 +448,7 @@ minigate/
 - 修复 v2026.10.28 引入的登录防护回归：达到失败阈值时，封禁地址被修复防火墙的读取过程清空，日志显示「封禁  失败」，新的攻击来源不会被封禁（已有封禁不受影响）。升级后会立即恢复正常封禁
 
 ### v2026.10.28-1
-- 「公网访问范围」的地区选择改为收起式：收起时只显示已选地区标签和数量，展开后按华北、东北、华东、华中、华南、西南、西北、港澳台分组对齐排列，支持按地区名或大区名搜索、一键清空、点标签上的 × 移除
+- 「公网访问范围」支持按地区名或大区名搜索。展开后按大区分组显示，收起时显示已选标签和数量。可点击标签上的 × 移除单个地区，也可一键清空
 - 修复 v2026.10.28 中关闭「限制公网访问地区」后保存反向代理页会提示未选择地区、导致整页无法保存的问题
 
 ### v2026.10.28
@@ -458,7 +459,7 @@ minigate/
 - 登录防护支持 IPv6 来源、任意前缀长度的白名单；封禁规则随防火墙重载自动加载，重载后的封禁 30 秒内恢复；封禁失败不再误记为已封禁
 - DDNS 只推送公网地址，外部查询默认用 HTTPS；运行状态移出 `/etc/config/minigate`，定时检查不再改写配置
 - 证书：固定 acme.sh 3.1.6 并校验 SHA-256；剩余超过 30 天不重复签发；签发和手动同步改为后台任务，不受网页超时影响
-- 所有站点自动支持 WebSocket；归属地优先查离线地址库，境外地址才用 HTTPS 接口
+- 所有站点自动支持 WebSocket；归属地优先查离线地址库，未命中时再用 HTTPS 接口
 - 移除旧版地区日志扫描（升级时迁移到请求前准入）；定时任务只管理本插件脚本，不再误删用户任务
 - 界面：名称统一为 MiniGate；总开关移到总览顶部，未启用时有提示；DDNS 卡片列出全部记录并按最差状态着色；证书卡片显示到期日期、剩余天数和测试证书；反代地址可直接点击，并显示配置问题；卸载移到底部「危险操作」区
 - 界面：日志「全部」按时间合并各来源，新增登录防护、软件更新来源，向上翻看时不再被拉回底部；DDNS 手动同步不再刷新整页；反代页规则在前、高级设置在后，地区改为复选框，启用开关统一为勾选框；配置页跟随深色主题；表单增加域名、Zone ID、检查间隔、阈值和白名单校验
@@ -472,7 +473,7 @@ minigate/
 ### v2026.10.25
 - 新增可配置的「公网访问范围」：选择一个或多个省级地区，仅允许匹配的公网 IP 访问所有反代站点，其他及未知来源在首次转发前直接断开
 - 同时检查 IPv4、IPv6，覆盖 HTTP 跳转与 WebSocket；保留局域网访问，不修改防火墙或限制 SSH、RustDesk
-- 随包附带离线省级地址库及来源、摘要和许可证，不依赖在线查询；限制默认关闭，启用时预选四川
+- 随包附带离线省级地址库及来源、摘要和许可证。访问限制默认关闭，启用前请核对已选地区
 - 新增真实 Nginx 请求和 LuCI 参数校验测试，地区数据缺失不自动退回全部放行
 
 
@@ -522,7 +523,7 @@ minigate/
 - 可主动选择彻底清理；统一兼容源码安装、opkg 和 apk 包安装
 
 ### v2026.9.14-3
-- 新增 `curl -fsSL https://raw.githubusercontent.com/tpxcer/minigate/main/scripts/install.sh | sh` 短命令安装
+- 新增 `curl -fsSL https://raw.githubusercontent.com/tpxcer/MiniGate/main/scripts/install.sh | sh` 短命令安装
 - 自动获取 latest Release，并在写入系统前校验 SHA-256、压缩包路径和版本信息
 - 下载前后核对 `SHA256SUMS`，避免发布切换期间混用不同版本文件
 - 保留固定版本长命令，方便指定版本和手工复核
@@ -536,8 +537,8 @@ minigate/
 - 子域规则现在会正确生成 `Upgrade` / `Connection` 头，支持 Open-Box 等 WebSocket 动态页面通过外网穿透显示连接和日志
 
 ### v2026.9.14
-- 项目、GitHub 仓库和 OpenWrt 内部包名统一为 `minigate`
-- 改用北京时间发布日期版号，同一天后续版本依次追加 `-1`、`-2`
+- MiniGate 的 OpenWrt 内部包名从 `luci-app-minigate` 迁移为 `minigate`
+- 版本号采用 UTC+8 的发布日期，同一天后续版本依次追加 `-1`、`-2`
 - 打开总览自动检查更新，点击一键更新先显示本次内容并要求确认
 - 确认绑定具体版本，避免安装未看过说明的后续版本；修复成功状态重复刷新
 - 保留 `v1.3.11` 识别的旧名源码包副本，方便迁移到首个日期版
@@ -553,7 +554,7 @@ minigate/
 - 公网部署时可将 TCP 80 映射到内部跳转端口（默认 2001），无需暴露 LuCI 的 80 端口
 
 ### v1.3.9
-- 修复 FanchmWrt 等 LuCI 主题使用自身深色开关时，minigate 仍显示白色卡片和表格的问题
+- 修复 FanchmWrt 等 LuCI 主题使用自身深色开关时，MiniGate 仍显示白色卡片和表格的问题
 - 页面背景、文字、边框和控件改为跟随 LuCI 主题变量，同时保留系统深色模式兼容
 
 ### v1.3.8
@@ -572,9 +573,9 @@ minigate/
 
 ### v1.3.5
 - 修复同一监听端口下未知 Host / 任意子域名前缀会落到第一个反代站点的问题；现在会生成 `default_server` 兜底规则并直接断开
-- HTTPS 反代端口自动生成 minigate 默认证书用于兜底拒绝站点，避免未知 SNI 复用真实站点
-- 修复通过 minigate 反向代理访问 LuCI 时，登录防护页面保存设置导致当前反代连接被断开的问题
-- 登录防护页面保存设置时改为轻量重载 minigate，不再完整重启反代 nginx
+- HTTPS 反代端口自动生成 MiniGate 默认证书用于兜底拒绝站点，避免未知 SNI 复用真实站点
+- 修复通过 MiniGate 反向代理访问 LuCI 时，登录防护页面保存设置导致当前反代连接被断开的问题
+- 登录防护页面保存设置时改为轻量重载 MiniGate，不再完整重启反代 nginx
 - 登录防护「失败计数中」新增最近访问时间，并按最新访问时间排在最前
 - 修复 OpenWrt/ImmortalWrt 编译菜单中 `luci-app-minigate` 出现两条重复选项的问题
 - Release 自动构建流程改为中文更新说明，并自动刷新安装包附件

@@ -10,7 +10,7 @@ LUCI_NAME:=luci-app-minigate
 LUCI_TITLE:=MiniGate (DDNS + ACME + Reverse Proxy + Login Guard)
 LUCI_DEPENDS:=+luci-base +luci-compat +nginx-ssl +nginx-mod-stream +openssl-util +wget +curl +jsonfilter +coreutils-stat +nftables
 LUCI_PKGARCH:=all
-LUCI_URL:=https://github.com/tpxcer/minigate
+LUCI_URL:=https://github.com/tpxcer/MiniGate
 LUCI_MAINTAINER:=MiniGate
 LUCI_DESCRIPTION:=Lightweight gateway management for OpenWrt: Cloudflare DDNS, \
   Let's Encrypt SSL certificates, Nginx reverse proxy, and SSH/LuCI brute-force \

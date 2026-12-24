@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: minigate\n"
+"Project-Id-Version: MiniGate\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: MiniGate maintainers\n"
 "Language-Team: Simplified Chinese\n"
@@ -1097,8 +1097,8 @@ msgstr "移除 %s"
 msgid "Selected: %s"
 msgstr "已选：%s"
 
-msgid "Search regions, for example Sichuan, Chongqing, or Southwest"
-msgstr "搜索地区，如四川、重庆、西南"
+msgid "Search by region or group"
+msgstr "搜索地区或大区"
 
 msgid "Search regions"
 msgstr "搜索地区"
