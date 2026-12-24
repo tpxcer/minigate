@@ -230,6 +230,24 @@ test('login guard renders empty JSON objects as empty lists and uses POST for ch
     assert.deepEqual(page.requests.filter(item => item.url !== 'lu').map(item => `${item.method} ${item.url}`), ['POST bu', 'POST fu']);
 });
 
+test('a failed geo lookup shows the unknown fallback and does not stall queries for the next IPs', () => {
+    const page = fakePage(loginGuardScript);
+    const rows = ['198.51.100.1', '198.51.100.2'].map((ip, i) => ({
+        style: { display: '' },
+        getAttribute(name) { return { 'data-ip': ip, 'data-index': String(i) }[name] || ''; }
+    }));
+    page.document.querySelectorAll = selector => selector === '#lg-watching-list .lg-watch-row' ? rows : [];
+    page.context.lgQueryInitialWatchingGeo();
+    const first = take(page, 'gu');
+    assert.equal(first.data.ip, '198.51.100.1');
+    first.callback(null, null);
+    assert.match(page.element('lg-watch-geo-initial-0').innerHTML, /未知/);
+    const second = take(page, 'gu');
+    assert.equal(second.data.ip, '198.51.100.2');
+    second.callback(null, { geo: '四川成都 电信' });
+    assert.match(page.element('lg-watch-geo-initial-1').innerHTML, /四川成都 电信/);
+});
+
 test('state-changing LuCI endpoints require POST with the CSRF token', () => {
     const controller = fs.readFileSync(path.join(root, 'luasrc/controller/minigate.lua'), 'utf8');
     for (const name of ['acme_install', 'acme_issue', 'ddns_sync', 'lg_ban', 'lg_unban', 'lg_flush', 'update_apply', 'uninstall']) {

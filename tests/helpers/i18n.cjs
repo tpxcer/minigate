@@ -27,8 +27,14 @@ function translateText(msgid) {
     return catalog.get(msgid) || msgid;
 }
 
+function jsString(value) {
+    return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/</g, '\\x3c').replace(/>/g, '\\x3e')}'`;
+}
+
 function render(source) {
     let rendered = source
+        .replace(/\]\]\s*\.\.\s*jsq\(translate\("((?:\\.|[^"\\])*)"\)\)\s*\.\.\s*\[\[/g,
+            (match, msgid) => jsString(translateText(unquote(msgid))))
         .replace(/\]\]\s*\.\.\s*translate\("((?:\\.|[^"\\])*)"\)\s*\.\.\s*\[\[/g,
             (match, msgid) => translateText(unquote(msgid)))
         .replace(/@@T:([^@]+)@@/g,

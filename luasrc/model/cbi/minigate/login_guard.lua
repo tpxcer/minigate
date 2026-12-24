@@ -27,6 +27,14 @@ o.cfgvalue = function()
         return v
     end
 
+    -- 把译文安全编码为 JavaScript 字符串字面量，译文含引号或 < 也不会破坏脚本
+    local function jsq(v)
+        v = tostring(v or "")
+        v = v:gsub("\\", "\\\\"):gsub("'", "\\'"):gsub("\n", "\\n"):gsub("\r", "\\r")
+        v = v:gsub("<", "\\x3c"):gsub(">", "\\x3e")
+        return "'" .. v .. "'"
+    end
+
     local function kind_html(kind)
         local labels = {ssh = {"SSH", "ssh"}, luci = {"LuCI", "luci"}, manual = {translate("Manual"), "manual"}}
         local k = labels[kind or ""] or {translate("Not recorded"), "none"}
@@ -264,7 +272,7 @@ function lgQueryGeo(ip,cb){
     }
     _lgGeoPending[ip]=[cb];
     lgRequest('get',']] .. gu .. [[',{ip:ip},function(x,d){
-        var loc=(d&&d.geo)?d.geo:]] .. translate("Unknown") .. [[;
+        var loc=(d&&d.geo)?d.geo:]] .. jsq(translate("Unknown")) .. [[;
         var list=_lgGeoPending[ip]||[];
         delete _lgGeoPending[ip];
         if(d&&d.geo)_lgGeoCache[ip]=loc;
